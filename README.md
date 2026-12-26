@@ -32,10 +32,10 @@
 
 ## 使用说明
 
-- 部署方式、环境变量、端口与上游完全一致，见下方原版 README、`compose.yaml`、`sample-stack-compose.yaml`
+- 部署方式、环境变量、端口与上游完全一致，详见下文「使用手册」以及 `compose.yaml`、`sample-stack-compose.yaml`
 - **从原版升级**：数据库结构完全一致，可直接替换代码；首次启动会自动把单服务器数据库迁移为多服务器结构，并在数据目录生成 `dashboard-before-multiserver-*.sqlite` 备份
-- **回滚原版**：切到 `main` 分支（或上游 `v2.4.1` 标签）即可
-- **上游后续更新**：直接用上游新版覆盖会丢掉中文界面；需要更新时请对照 `zh-cn-v2.4.1` 分支与上游原版的差异在新版上重新应用，或直接回退原版
+- **回滚原版**：用上游原版 2.4.1 的 `rewards-dashboard` 目录覆盖本目录即可（或使用单独仓库的 `main` 分支）
+- **上游后续更新**：直接用上游新版覆盖会丢掉中文界面；需要更新时请对照本目录与上游原版的差异（或单独仓库 `zh-cn-v2.4.1` 分支的提交差异）在新版上重新应用
 - **安全**：`data/dashboard.sqlite` 与 `.env` 保存账号邮箱、令牌等敏感信息，请勿提交或外传；本仓库不包含任何此类文件
 
 ## 许可与致谢
@@ -45,42 +45,43 @@
 
 ---
 
-# 原版 README
+# 使用手册
 
-A companion dashboard for [microsoft-rewards-script](https://github.com/thenetsky/microsoft-rewards-script), driven entirely over HTTP by the bot's [Control API](https://github.com/thenetsky/microsoft-rewards-script/tree/v4/scripts/api) (`API_MODE=true`). It shows account status, point totals, and trends at `http://<host-ip>:8890`, and can start/stop/schedule runs and edit the bot's config.
+这是一个配合 [microsoft-rewards-script](https://github.com/thenetsky/microsoft-rewards-script) 使用的控制面板，完全通过脚本的[控制接口](https://github.com/thenetsky/microsoft-rewards-script/tree/v4/scripts/api)（`API_MODE=true`）以 HTTP 通信。它会在 `http://<主机地址>:8890` 显示账号状态、积分总额与趋势，并可以启动、停止、定时运行以及编辑脚本配置。
 
-## Screenshots
+## 截图
 
-| Desktop | Mobile |
+| 桌面端 | 移动端 |
 | --- | --- |
-| ![Desktop screenshot](./docs/Screenshot-dash.png) | ![Mobile screenshot](./docs/Screenshot-mobile.png) |
+| ![桌面端截图](./docs/Screenshot-dash.png) | ![移动端截图](./docs/Screenshot-mobile.png) |
 
-## Features
-- **Local only** - all data is stored locally, your account data is your own.
-- **Account overview** — points per account, run status, and error highlights
-- **Estimated value** — toggle points to an estimated amount (`pts | $`) on the Overview, using a currency and points rate you set per server
-- **Point accumulation bars** — see trends and errors at a glance with daily blocks per account, with weekly dividers; hover for exact date/points/total
-- **Passwordless codes** — displays passwordless two-digit codes with a live 60-second countdown so you never miss them in the logs
-- **History** — parsed events stored in a local SQLite db so data survives restarts, independent of the bot's own in-memory log buffer
-- **Multi-server Support** - Add and configure multiple backend script servers
-- **Theme support** — Includes themes: Nord, Dracula, Catppuccin, Gruvbox, Tokyo Night, and more!
-- **Responsive** - Features a simplified mobile view
+## 功能
 
-## Quick start (Docker)
+- **数据只存在本地**——所有数据都保存在本机，账号数据归你自己所有。
+- **账号总览**——每个账号的积分、运行状态以及错误高亮。
+- **估值**——在总览页用 `积分 | 金额` 切换，按你在每台服务器上设置的货币和兑换比例显示预估金额。
+- **积分累积条**——按账号以每日方块展示趋势和错误，带周分隔线；鼠标悬停可查看具体日期、积分和总数。
+- **免密登录码**——显示免密码登录的两位验证码并带 60 秒倒计时，不会错过日志里的验证码。
+- **历史记录**——解析出的事件保存在本地 SQLite 数据库中，重启后仍在，不依赖脚本自身的内存日志缓冲。
+- **多服务器支持**——可以添加并管理多台脚本后端服务器。
+- **主题支持**——内置 Nord、Dracula、Catppuccin、Gruvbox、Tokyo Night 等主题。
+- **自适应**——提供简化的移动端视图。
 
-1. On the bot side, enable the Control API — set `API_MODE=true` and `API_TOKEN=<some-long-random-string>` on the `microsoft-rewards-script` service, and expose port `3010`.
+## 快速开始（Docker）
+
+1. 在脚本端启用控制接口——在 `microsoft-rewards-script` 服务上设置 `API_MODE=true` 和 `API_TOKEN=<一串长随机字符串>`，并开放 `3010` 端口。
 
 > [!CAUTION]
-> These script-side permissions are optional: `API_ALLOW_CONFIG_WRITE=true` allows config changes, `API_ALLOW_CONFIG_REVEAL=true` allows revealing sensitive config values, and `API_ALLOW_SCHEDULE_WRITE=true` allows changing the bot-container schedule. Enable only the capabilities you need; these flags are not required to start the dashboard.
+> 以下脚本端权限是可选的：`API_ALLOW_CONFIG_WRITE=true` 允许修改配置，`API_ALLOW_CONFIG_REVEAL=true` 允许查看配置里的敏感值，`API_ALLOW_SCHEDULE_WRITE=true` 允许修改脚本容器的定时计划。只启用你需要的权限；这些开关不是启动面板的必要条件。
 
-2. Review this repo's `compose.yaml` and set `API_TOKEN` (in a `.env` file next to it) to that same token for the initial connection.
-3. Build and start the container: `docker compose up -d`.
-4. Visit the dash at `http://<host-ip>:8890`. Use **Connections** to manage servers.
+2. 查看本仓库的 `compose.yaml`，把 `API_TOKEN`（写在同一目录的 `.env` 里）设成同一个令牌，用于首次连接。
+3. 构建并启动容器：`docker compose up -d`。
+4. 访问 `http://<主机地址>:8890`，在「连接」页管理服务器。
 
 > [!WARNING]
-> Both services need to share a Docker network so the dashboard can reach the Control API by container name. 
-> The easiest way to do this is copy the full rewards-dashboard service into your script's compose.yaml. See [sample-stack-compose.yaml](sample-stack-compose.yaml)
-> Alternatively, create a docker network (e.g., `rewards`), and add the following to both the script and the dash compose.yaml
+> 两个服务需要在同一个 Docker 网络里，面板才能通过容器名访问控制接口。
+> 最简单的做法是把完整的 rewards-dashboard 服务复制进脚本的 `compose.yaml`，参考 [sample-stack-compose.yaml](sample-stack-compose.yaml)。
+> 另一种做法是创建一个 Docker 网络（例如 `rewards`），并在脚本和面板的 `compose.yaml` 中都加上下面的配置：
 
 ```yaml
   networks:
@@ -90,146 +91,143 @@ networks:
   rewards:
     driver: bridge
     external: true
-
 ```
 
-## Quick start (Bare metal)
-Requires Node 22.13+ (uses the built-in `node:sqlite`). Zero npm packages.
+## 快速开始（本机运行）
+
+需要 Node.js 22.13 及以上（用到内置的 `node:sqlite`），无需安装任何 npm 依赖包。
 
 ```bash
-# in the bot repo
+# 在脚本仓库目录下
 API_TOKEN=some-long-random-string node scripts/api/server.js
 ```
 
-Then point the dashboard at it - `CONTROL_API_TOKEN` must equal the API's `API_TOKEN`:
+然后让面板连接到它——`CONTROL_API_TOKEN` 必须与控制接口的 `API_TOKEN` 相同：
 
 ```bash
 cd rewards-dashboard
-cp env.example .env       # initial CONTROL_API_URL + CONTROL_API_TOKEN
+cp env.example .env       # 填写初始的 CONTROL_API_URL 与 CONTROL_API_TOKEN
 npm start                 # http://localhost:8890
 ```
 
 > [!NOTE]
-> The initial `.env` connection is imported once as **Default Server**; manage later changes in **Connections**.
+> `.env` 里的连接只在首次启动时导入，导入后显示为「默认服务器」；之后在「连接」页里修改。
 
 > [!WARNING]
-> Stop the old dashboard before upgrading. A `dashboard-before-multiserver-*.sqlite` backup is saved in the data directory before migration; custom schemas may require manual migration.
+> 升级前请先停止旧面板。迁移前会自动在数据目录生成 `dashboard-before-multiserver-*.sqlite` 备份；自定义过的数据结构可能需要手动迁移。
 
-## Authentication
-Dashboard login protection is configured separately with `DASHBOARD_USERNAME`
-and `DASHBOARD_PASSWORD`. Basic authentication is enabled only when both values
-are non-empty. Leave either one empty to open the dashboard without a browser
-login prompt. This does not disable authentication between the dashboard and the
-Control API; each saved connection token must match its API's `API_TOKEN`.
+## 登录验证
+
+面板登录保护由 `DASHBOARD_USERNAME` 和 `DASHBOARD_PASSWORD` 单独配置，两项都非空时才启用基础认证。任意一项留空，打开面板时就不会弹出浏览器登录框。这不会关闭面板与控制接口之间的认证：每个保存的连接令牌仍必须与控制接口的 `API_TOKEN` 一致。
 
 > [!CAUTION]
-> Tokens are stored unencrypted in SQLite; protect the data directory, `.env`, Docker host and backups, and enable dashboard authentication when accessible to others.
+> 令牌在 SQLite 中是明文保存的；请保护好数据目录、`.env`、Docker 宿主机和备份；如果面板可被他人访问，请启用登录验证。
 
-## Optional API flags
+## 可选的接口开关
 
-Two features are gated on the _API_ side, and are off by default:
+有两个功能由接口端控制，默认关闭：
 
-| Set on the Control API         | What it unlocks                                                                                                       |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `API_ALLOW_CONFIG_WRITE=true`  | The **Config** tab can save changes. Without it, config is read-only and saving returns a 403 (the tab tells you so). |
-| `API_ALLOW_CONFIG_REVEAL=true` | The **Config** tab's "reveal secrets" toggle. Without it, webhook URLs and tokens stay `***REDACTED***`.              |
+| 在控制接口上设置 | 解锁的功能 |
+| --- | --- |
+| `API_ALLOW_CONFIG_WRITE=true` | 「配置」页可以保存修改。不设置则配置为只读，保存会返回 403（页面上会提示）。 |
+| `API_ALLOW_CONFIG_REVEAL=true` | 「配置」页的「显示敏感值」开关。不设置时，推送地址与令牌始终显示为 `***REDACTED***`。 |
 
 ---
 
-## Tabs
+## 各页签说明
 
-**Connections** - add, edit, test, enable, disable, reorder and remove servers.
-
-> [!TIP]
-> Each server can optionally store a currency and a **points to reward** conversion rate. Enter a reward's points cost and its currency value to calculate the rate, or enter the points-per-unit rate directly. The Overview page's `pts | $` toggle then shows estimated reward value based on each account's number of points. 
+**连接**——添加、编辑、测试、启用、停用、排序和移除服务器。
 
 > [!TIP]
-> With multiple configured servers, select a server in the control strip for run controls, Schedule, Config and Diagnostics. Overview follows that selection, or combines enabled servers when **All servers** is selected. Accounts combines enabled servers.
+> 每台服务器都可以选择设置货币和**积分兑换比例**。输入某个奖励所需积分和对应金额即可算出比例，也可以直接输入每单位积分值。总览页的 `积分 | 金额` 开关会按各账号积分显示预估奖励价值。
+
+> [!TIP]
+> 配置了多台服务器时，可在控制条中选择服务器来操作运行控制、定时计划、配置和诊断；总览会跟随所选服务器，选「全部服务器」时合并显示已启用的服务器；账号页会合并显示所有已启用服务器的账号。
 
 > [!NOTE]
-> The Connections page can also generate an export a backup of a single server to `dashboard-single-server-*.sqlite`. To roll back, stop the dashboard, move the current database and its `-wal`/`-shm` files aside, rename the backup or export to `dashboard.sqlite`, and configure that server in `.env`. Automatic-run schedules are preserved. Backups and exports can contain sensitive historical data.
+> 「连接」页还可以把单台服务器的数据导出为 `dashboard-single-server-*.sqlite` 备份。回滚时：先停止面板，把当前数据库及 `-wal`/`-shm` 文件移走，把备份或导出文件改名为 `dashboard.sqlite`，再在 `.env` 里配置该服务器。定时计划会保留。备份和导出文件可能包含敏感的历史数据。
 
-**Overview** - stat cards (accounts, combined balance, last run, accounts in error, next scheduled run), run progress and per-account rows.
-
-> [!TIP] 
-> While a rewards run is active, Overview and the selected server's control strip show an approximate time remaining when at least three comparable completed runs are available. With multiple servers configured, Overview shows each server's progress, delays and estimate separately. The estimated time left updates as the run progresses; changed accounts, settings, random delays, and login prompts can make it inaccurate. If all comparable runs have already finished by this point, it says the run is taking longer than usual instead. 
-
-**Accounts** - every configured account, joined with what the logs actually observed: current balance, daily accumulation bars, today's gain, success/error state, current streak, streak protection status and remaining protection days, and a details drawer (slot, geo, language, TOTP, recovery email, proxy, lifetime collected). Accounts live in the bot's `.env`, so this tab reports on them rather than editing them.
+**总览**——统计卡片（账号数、总积分、上次运行、出错账号、下次定时）、运行进度和各账号行。
 
 > [!TIP]
-> Browse retained history in Runs and Logs, or enable **Include removed and disabled servers** in Accounts; removal clears the connection's URL and token.
+> 运行进行中时，如果至少有三次可比的已完成运行，总览和所选服务器的控制条会显示预计剩余时间。配置了多台服务器时，总览会分别显示每台服务器的进度、延迟和预计时间。预计时间会随着运行更新；修改账号、设置、随机延迟和登录验证都可能导致估算不准。如果到了预计时间还没结束，页面会改为提示本次运行比平时更久。
 
-**Logs** - live log viewer over SSE. Server and level filters, text search, pause (buffers while paused), autoscroll, load-more, download, clear. For removed or disabled servers only the dashboard's retained parsed activity is available, not complete upstream logs.
-
-**Runs** - points collected per day (14/30/90-day views) plus a server-filtered run history table, with **Load older runs** and **Show all recorded runs** controls. A collapsible list of process exits is pulled from each enabled API; exits that existed only in an upstream API are unavailable once it is removed.
-
-**Schedule** - the dashboard's own cron. Presets, a live-validated cron field with a plain-English description, account exclusions, missed-run recovery, "skip if already running", next/last run times and the last result. It's stored in the dashboard's database and fires a run by pressing Start on the API for you.
+**账号**——列出所有已配置的账号，并与日志观察到的信息合并显示：当前余额、每日累积条、今日收益、成功/失败状态、当前连续天数、连续记录保护状态与剩余保护天数，以及详情抽屉（槽位、地区、语言、两步验证密钥、恢复邮箱、代理、历史累计）。账号保存在脚本的 `.env` 中，此页只做展示，不提供修改。
 
 > [!TIP]
-> When deployed with Docker, select`Bot container (Docker cron)` option, which allows you to edit the saved cron environmental variables in the backend script. Set `API_ALLOW_SCHEDULE_WRITE=true` in the script to enable.
+> 可以在「运行记录」和「日志」里查看保留的历史数据，或在账号页启用「包含已移除和已停用的服务器」；移除服务器会清空它的连接地址和令牌。
 
-**Config** - the bot's `config.json`. Quick toggles for the common booleans, plus a raw JSON editor. Saving sends a **PATCH of only the fields you changed**, never a full document - so the redacted webhook secrets in your view can't be written over the real ones. If you do edit a redacted field, the save is refused with an explanation. Validation errors from the bot's own validator come back inline.
+**日志**——通过 SSE 实时查看日志。支持按服务器和级别筛选、文本搜索、暂停（暂停期间继续缓冲）、自动滚动、加载更多、下载、清空。对于已移除或已停用的服务器，只能查看面板保留的解析结果，没有完整的原始日志。
 
-**Diagnostics** - the bot's error captures. Error text, screenshot, and the HTML dump, streamed through the dashboard.
+**运行记录**——每日获得的积分（支持 14、30、90 天视图），以及按服务器筛选的运行历史表，带有「加载更早的运行」和「显示全部运行记录」按钮。还可以展开查看从各接口获取的进程退出记录；只存在于已移除接口中的退出记录在移除后无法查看。
+
+**定时计划**——面板自带的定时功能。提供预设、实时校验并带中文说明的定时输入框、排除账号、错过补跑策略、「运行中则跳过」、下次/上次运行时间和上次结果。定时配置保存在面板数据库中，到点后由面板代按控制接口的「开始运行」触发。
 
 > [!TIP]
-> If you experience login issues, you can clear an account's sessions data from the Diagnostics page.
+> 用 Docker 部署时，可以选择「机器人容器（Docker cron）」选项，它允许修改后端脚本里保存的定时环境变量；需要在脚本端设置 `API_ALLOW_SCHEDULE_WRITE=true` 才会生效。
 
-Above the tabs, a control strip is always visible: **Start**, **Stop**, **Restart**, and behind the ⋮ menu, **Force stop** and **Shut down API**. Login approval codes appear at the top of the page the moment they show up in the logs, with a countdown.
+**配置**——脚本的 `config.json`。常用布尔开关提供快捷切换，另有原始 JSON 编辑器。保存时只发送你改动过的字段（增量补丁），而不是整份文件，所以页面上脱敏的敏感值不会覆盖真实值；如果你真的改了某个脱敏字段，保存会被拒绝并给出说明。脚本自身校验器返回的错误会直接显示在表单旁。
+
+**诊断**——脚本的错误抓取，包含错误文本、截图和页面 HTML 转储，通过面板查看。
+
+> [!TIP]
+> 如果遇到登录问题，可以在诊断页清空某个账号的会话数据。
+
+页签上方始终显示控制条：**开始运行**、**停止**、**重启**，以及 ⋮ 菜单里的**强制停止**和**关闭接口**。登录验证码出现在日志的瞬间，页面顶部就会显示它并带倒计时。
 
 ---
 
-## How it works
+## 工作原理
 
-**One SSE connection per enabled server, fanned out.** Each Control API has an independent stream, `Last-Event-ID` cursor and reconnect backoff. The dashboard shares one browser stream across servers and associates events with their originating server.
+**每台已启用服务器一条 SSE 连接，再分发给页面。** 每个控制接口都有独立的事件流、`Last-Event-ID` 游标和重连退避。面板在浏览器端只用一条流，收到事件后按来源服务器归类。
 
-**Two data paths.** Log lines go to the browser live, _and_ through the parser into SQLite (`lib/store.js`). The API keeps a 2,000-line in-memory buffer that dies with the process; the dashboard's point history, run records, activity and schedule survive restarts of both.
+**两条数据通道。** 日志一方面实时推到浏览器，另一方面经解析器写入 SQLite（`lib/store.js`）。接口只在内存中保留 2000 行日志，进程结束就没了；面板的积分历史、运行记录、活动和定时计划在两个服务重启后都还在。
 
-**Live points.** The bot prints its balance and every gain as it earns them, and the API folds those lines into a running tally (`GET /points`). So the Overview shows points climbing _during_ a run, not just the final total. When an account finishes, the live tally is replaced by the authoritative `ACCOUNT-END` numbers.
+**实时积分。** 脚本每获得积分会打印余额和收益，接口把这些行汇总成实时统计（`GET /points`）。所以总览在运行过程中就能看到积分上涨，而不只是最终结果。账号结束时，实时统计会被 `ACCOUNT-END` 的权威数字替换。
 
-**Separate authentication layers.** Each connection token is sent only from the dashboard to its Control API as a Bearer token. Browser access uses the optional `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD` pair instead.
+**两套独立的认证。** 每个连接的令牌只由面板以 Bearer 方式发给对应的控制接口；浏览器访问则用可选的 `DASHBOARD_USERNAME` 与 `DASHBOARD_PASSWORD`。
 
-**No dependencies.** Charts are hand-rolled inline SVG (`public/charts.js`) that read their colors from CSS variables, so they follow the theme and work offline.
-
----
-
-## Environment
-
-| Variable              | Default                                |                                                                                           |
-| --------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `CONTROL_API_URL`     | -                                      | Initial connection URL; legacy database fallback is `http://microsoft-rewards-script:3010` |
-| `CONTROL_API_TOKEN`   | -                                      | Initial connection token; ignored after migration                                         |
-| `DASHBOARD_USERNAME`  | -                                      | Optional Basic-auth username; auth is enabled only when username and password are set     |
-| `DASHBOARD_PASSWORD`  | -                                      | Optional Basic-auth password; leave either dashboard credential empty to disable login    |
-| `PORT`                | `8890`                                 |                                                                                           |
-| `TZ`                  | `UTC`                                  | Buckets points into days - set it                                                         |
-| `DASHBOARD_TITLE`     | `Microsoft Rewards`                    | Header title                                                                              |
-| `POLL_MS`             | `5000`                                 | Status poll interval (logs are streamed)                                                  |
-| `LOG_REPLAY`          | `300`                                  | Log lines to replay when the stream connects                                              |
-| `DATA_DIR`            | `./data`                               | Where `dashboard.sqlite` lives - the only folder anything writes to. Docker sets `/data`. |
+**零依赖。** 图表是手写的内联 SVG（`public/charts.js`），颜色取自 CSS 变量，因此跟随主题且离线可用。
 
 ---
 
-## Troubleshooting
+## 环境变量
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `CONTROL_API_URL` | 无 | 初始连接地址；旧数据库回退用 `http://microsoft-rewards-script:3010` |
+| `CONTROL_API_TOKEN` | 无 | 初始连接令牌；迁移后不再使用 |
+| `DASHBOARD_USERNAME` | 无 | 可选的基础认证用户名；只有用户名和密码都设置时才启用认证 |
+| `DASHBOARD_PASSWORD` | 无 | 可选的基础认证密码；任一项留空即关闭登录 |
+| `PORT` | `8890` | 监听端口 |
+| `TZ` | `UTC` | 按天划分积分用，应该设置 |
+| `DASHBOARD_TITLE` | `Microsoft Rewards` | 页头标题 |
+| `POLL_MS` | `5000` | 状态轮询间隔（日志是推送的，不轮询） |
+| `LOG_REPLAY` | `300` | 建立连接时重放的历史日志行数 |
+| `DATA_DIR` | `./data` | `dashboard.sqlite` 所在目录，也是唯一会写入的目录；Docker 中为 `/data` |
+
+---
+
+## 常见问题
 
 > [!TIP]
-> You can show/hide email accounts (e.g., for screenshots) by selecting the Show/Hide Email Addresses toggle on the bottom right page footer.
+> 页面右下角页脚的「显示/隐藏邮箱地址」开关可以隐藏账号邮箱（例如截图时用）。
 
-**"Control API unreachable"** - the dashboard can't open a TCP connection. Check the URL in Connections. In Docker, `localhost` means the dashboard's own container: use the API's service name, or `host.docker.internal` with `extra_hosts`.
+**提示「无法连接控制接口」**——面板打不开到接口的 TCP 连接。检查「连接」页里的地址。在 Docker 里，`localhost` 指的是面板自己的容器：请改用接口的服务名，或者配合 `extra_hosts` 使用 `host.docker.internal`。
 
-**"Control API rejected our token"** - replace the connection token with the Control API's `API_TOKEN`.
+**提示「控制接口拒绝了令牌」**——把连接令牌改成控制接口的 `API_TOKEN`。
 
-**Browser login prompt does not appear** - both `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD` must be non-empty. Authentication is intentionally disabled when either value is empty.
+**没有出现浏览器登录框**——`DASHBOARD_USERNAME` 和 `DASHBOARD_PASSWORD` 必须都非空；任一为空时故意关闭登录验证。
 
-**Saving config returns 403** - the API was started without `API_ALLOW_CONFIG_WRITE=true`.
+**保存配置返回 403**——接口启动时没有设置 `API_ALLOW_CONFIG_WRITE=true`。
 
-**Daily bars roll over at the wrong time** - `TZ` isn't set.
+**每日积分条在错误的时间换日**——没有设置 `TZ`。
 
-**A scheduled run didn't fire** - check the Schedule tab's missed-run policy, excluded accounts, and "Last result".
+**定时任务没有触发**——检查定时页的错过补跑策略、排除账号和「上次结果」。
 
-## Support
+## 支持作者
 
-If you've found this project helpful and would like to support further development, please consider donating. Thank you:
+如果觉得这个项目对你有帮助，可以考虑捐赠支持上游作者：
 
 [![Donate with PayPal](https://img.shields.io/badge/PayPal-00457C?logo=paypal&logoColor=white)](https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=R4QX73RWYB3ZA)
 [![Liberapay](https://img.shields.io/badge/Liberapay-F6C915?logo=liberapay&logoColor=black)](https://liberapay.com/cammarata.m/)
