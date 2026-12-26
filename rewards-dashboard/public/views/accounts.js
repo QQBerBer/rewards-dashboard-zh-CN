@@ -64,7 +64,7 @@ async function runAccount(account) {
   try {
     await context.api.forServer(account.serverId).control("start", { accountIndex: account.index });
     context.toast(
-      `Started ACCOUNT_${account.index} only (${account.email}).`,
+      `已单独启动 ACCOUNT_${account.index}（${account.email}）。`,
       "success",
     );
     context.invalidate();
@@ -87,7 +87,7 @@ async function deleteAccount(account) {
   render(rootEl);
   try {
     await context.api.forServer(account.serverId).deleteDashboardAccount(account.email);
-    context.toast(`Removed ${account.email} from the dashboard.`, "success");
+    context.toast(`已从控制面板移除 ${account.email}。`, "success");
     context.invalidate();
     await context.refresh();
   } catch (error) {
@@ -104,7 +104,7 @@ async function runSelectedAccounts() {
   const targets = groups.filter((group) => configured.some((a) =>
     a.serverId === group.server.id && selectedForBatch.has(a.key)));
   if (!targets.length) return;
-  if (targets.length > 1 && !window.confirm(`Start selected accounts on these servers?\n\n${targets.map((g) => g.server.name).join("\n")}`)) return;
+  if (targets.length > 1 && !window.confirm(`要在以下服务器上启动所选账号？\n\n${targets.map((g) => g.server.name).join("\n")}`)) return;
 
   batchRunning = true;
   render(rootEl);
@@ -115,7 +115,7 @@ async function runSelectedAccounts() {
       return context.api.forServer(group.server.id).control("start", excludedAccountIndexes.length ? { excludedAccountIndexes } : {});
     }));
     const failures = results.flatMap((result, index) => result.status === "rejected" ? [`${targets[index].server.name}: ${result.reason.message}`] : []);
-    context.toast(failures.length ? `Some runs failed: ${failures.join(" · ")}` : `Started selected accounts on ${targets.length} server(s).`, failures.length ? "error" : "success");
+    context.toast(failures.length ? `部分运行失败：${failures.join(" · ")}` : `已在 ${targets.length} 台服务器上启动所选账号。`, failures.length ? "error" : "success");
     context.invalidate();
     await context.refresh();
   } catch (error) {
@@ -140,7 +140,7 @@ function renderBatchToolbar(root) {
   const count = configured.filter((account) => selectedForBatch.has(account.key)).length;
   const total = configured.length;
 
-  U.$("#accountsSelectedCountValue", root).textContent = `${count}/${total}`;
+  U.$("#accountsSelectedCountValue", root).textContent = `已选 ${count}/${total}`;
 
   const allBtn = U.$("#accountsSelectAll", root);
   allBtn.checked = total > 0 && count === total;
@@ -152,7 +152,7 @@ function renderBatchToolbar(root) {
     const { usable, running } = controlState(account.serverId);
     return selectedForBatch.has(account.key) && (!usable || running);
   });
-  U.$(".accounts-run-selected-label", runBtn).textContent = batchRunning ? "Starting\u2026" : "Run selected";
+  U.$(".accounts-run-selected-label", runBtn).textContent = batchRunning ? "启动中\u2026" : "运行所选";
 }
 
 function protectionPresentation(account) {
@@ -161,13 +161,13 @@ function protectionPresentation(account) {
   const remaining = account.streakProtectionRemainingDays;
   const days =
     remaining == null
-      ? "days unavailable"
-      : `${remaining} protection day${remaining === 1 ? "" : "s"} left`;
-  const state = account.streakProtectionEnabled ? "On" : "Off";
+      ? "天数不可用"
+      : `剩余 ${remaining} 天保护`;
+  const state = account.streakProtectionEnabled ? "开启" : "关闭";
   const streak =
     account.streakCounter == null
-      ? "streak unavailable"
-      : `${U.fmtNumber(account.streakCounter)} day${account.streakCounter === 1 ? "" : "s"} current streak`;
+      ? "连续天数不可用"
+      : `当前连续 ${U.fmtNumber(account.streakCounter)} 天`;
 
   return {
     state,
@@ -195,32 +195,32 @@ function detailGroups(a, protection) {
   const groups = [];
 
   groups.push([
-    "Configuration",
+    "配置",
     [
-      ["Configured in .env", a.configured ? "Yes" : "No \u2014 seen in logs only"],
-      ...(a.geoLocale ? [["Geo locale", a.geoLocale]] : []),
-      ...(a.langCode ? [["Language", a.langCode]] : []),
-      ...(a.hasTotp != null ? [["TOTP secret", a.hasTotp ? "Set" : "Not set"]] : []),
+      ["已在 .env 中配置", a.configured ? "是" : "否 — 仅日志中出现"],
+      ...(a.geoLocale ? [["地区", a.geoLocale]] : []),
+      ...(a.langCode ? [["语言", a.langCode]] : []),
+      ...(a.hasTotp != null ? [["TOTP 密钥", a.hasTotp ? "已设置" : "未设置"]] : []),
       ...(a.hasRecoveryEmail != null
-        ? [["Recovery email", a.hasRecoveryEmail ? "Set" : "Not set"]]
+        ? [["恢复邮箱", a.hasRecoveryEmail ? "已设置" : "未设置"]]
         : []),
       [
-        "Proxy",
+        "代理",
         a.proxy
-          ? `${a.proxy.url}${a.proxy.port ? `:${a.proxy.port}` : ""}${a.proxy.hasCredentials ? " (authenticated)" : ""}`
-          : "None",
+          ? `${a.proxy.url}${a.proxy.port ? `:${a.proxy.port}` : ""}${a.proxy.hasCredentials ? "（已认证）" : ""}`
+          : "无",
       ],
     ],
   ]);
 
   groups.push([
-    "Run history",
+    "运行历史",
     [
-      ["Success streak", `${a.successStreak} run${a.successStreak === 1 ? "" : "s"}`],
-      ["Runs recorded by the API", U.fmtNumber(a.apiRuns)],
-      ["Points collected (API history)", U.fmtSigned(a.apiTotalCollected)],
-      ["Last duration", U.fmtDuration(a.lastDurationSec)],
-      ["History points loaded", U.fmtNumber(a.historyCount)],
+      ["成功连续次数", `${a.successStreak} 次运行`],
+      ["API 记录运行次数", U.fmtNumber(a.apiRuns)],
+      ["已获得积分（API 历史）", U.fmtSigned(a.apiTotalCollected)],
+      ["上次时长", U.fmtDuration(a.lastDurationSec)],
+      ["已加载历史积分", U.fmtNumber(a.historyCount)],
     ],
   ]);
 
@@ -265,15 +265,15 @@ function renderAccountPanel(a, live) {
 
   const runButton =
     a.configured && Number.isInteger(a.index)
-      ? `<button type="button" class="btn btn-primary btn-small acc-run-button" data-run-account="${U.escapeAttr(a.key)}" aria-label="Run only ACCOUNT_${a.index}" ${!usable || running || launching.has(a.key) ? "disabled" : ""
-      } title="Run only ACCOUNT_${a.index}"><i class="ph ph-play acc-run-icon" aria-hidden="true"></i><span class="acc-run-label">${launching.has(a.key) ? "Starting\u2026" : "Run only"}</span></button>`
+      ? `<button type="button" class="btn btn-primary btn-small acc-run-button" data-run-account="${U.escapeAttr(a.key)}" aria-label="仅运行 ACCOUNT_${a.index}" ${!usable || running || launching.has(a.key) ? "disabled" : ""
+      } title="仅运行 ACCOUNT_${a.index}"><i class="ph ph-play acc-run-icon" aria-hidden="true"></i><span class="acc-run-label">${launching.has(a.key) ? "启动中\u2026" : "仅运行"}</span></button>`
       : "";
 
   const selectCheckbox =
     a.configured && Number.isInteger(a.index)
-      ? `<label class="check acc-batch-select" title="Include ACCOUNT_${a.index} in a batch run">
-          <input type="checkbox" data-select-account="${U.escapeAttr(a.key)}" aria-label="Select ACCOUNT_${a.index} for a batch run" ${selectedForBatch.has(a.key) ? "checked" : ""}>
-          <span>Select</span>
+      ? `<label class="check acc-batch-select" title="将 ACCOUNT_${a.index} 加入批量运行">
+          <input type="checkbox" data-select-account="${U.escapeAttr(a.key)}" aria-label="选择 ACCOUNT_${a.index} 用于批量运行" ${selectedForBatch.has(a.key) ? "checked" : ""}>
+          <span>选择</span>
         </label>`
       : "";
 
@@ -284,15 +284,15 @@ function renderAccountPanel(a, live) {
   const deleteBlocked = displayStatus === "running" || launching.has(a.key);
   const deleteButton = a.archived ? "" : deleteArmed.has(a.key)
     ? `<span class="acc-delete-confirm">
-        <button type="button" class="btn btn-icon btn-small" data-cancel-delete="${U.escapeAttr(a.key)}" aria-label="Cancel remove" ${isDeleting ? "disabled" : ""} title="Cancel remove"><i class="ph ph-x" aria-hidden="true"></i></button>
-        <button type="button" class="btn btn-danger btn-icon btn-small" data-confirm-delete="${U.escapeAttr(a.key)}" aria-label="Confirm remove account" ${isDeleting ? "disabled" : ""} title="Permanently remove this account and its history from the dashboard">
+        <button type="button" class="btn btn-icon btn-small" data-cancel-delete="${U.escapeAttr(a.key)}" aria-label="取消移除" ${isDeleting ? "disabled" : ""} title="取消移除"><i class="ph ph-x" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-danger btn-icon btn-small" data-confirm-delete="${U.escapeAttr(a.key)}" aria-label="确认移除账号" ${isDeleting ? "disabled" : ""} title="从控制面板永久移除此账号及其历史">
           <i class="ph ph-trash" aria-hidden="true"></i>
         </button>
       </span>`
-    : `<button type="button" class="btn btn-danger btn-small btn-collapse" data-arm-delete="${U.escapeAttr(a.key)}" aria-label="Remove account" ${deleteBlocked ? "disabled" : ""} title="${deleteBlocked ? "The account must be idle to delete it" : "Remove this account and its history from the dashboard"}"><i class="ph ph-trash btn-collapse-icon" aria-hidden="true"></i><span class="btn-collapse-label">Remove</span></button>`;
+    : `<button type="button" class="btn btn-danger btn-small btn-collapse" data-arm-delete="${U.escapeAttr(a.key)}" aria-label="移除账号" ${deleteBlocked ? "disabled" : ""} title="${deleteBlocked ? "账号空闲时才能删除" : "从控制面板移除此账号及其历史"}"><i class="ph ph-trash btn-collapse-icon" aria-hidden="true"></i><span class="btn-collapse-label">移除</span></button>`;
 
   const protectionChip = protection
-    ? `<span class="account-rail-icon ${protection.pillClass}" role="img" aria-label="Streak protection ${protection.state.toLowerCase()}" title="Streak protection is ${protection.state.toLowerCase()}; ${U.escapeAttr(protection.days)}"><i class="ph ${a.streakProtectionEnabled ? "ph-shield-check" : "ph-shield"}" aria-hidden="true"></i></span>`
+    ? `<span class="account-rail-icon ${protection.pillClass}" role="img" aria-label="连续记录保护${protection.state}" title="连续记录保护${protection.state}；${U.escapeAttr(protection.days)}"><i class="ph ${a.streakProtectionEnabled ? "ph-shield-check" : "ph-shield"}" aria-hidden="true"></i></span>`
     : "";
   const statusPill = U.pillParts(statusKey);
   const statusIcons = {
@@ -314,7 +314,7 @@ function renderAccountPanel(a, live) {
     idle: "ph-minus-circle",
   };
   const statusRail = `
-    <aside class="account-status-rail" aria-label="Account status">
+    <aside class="account-status-rail" aria-label="账号状态">
       <span class="account-rail-icon ${statusPill.cls}" role="img" aria-label="${U.escapeAttr(statusPill.label)}" title="${U.escapeAttr(statusPill.label)}"><i class="ph ${statusIcons[statusKey] || statusIcons.idle}" aria-hidden="true"></i></span>
     </aside>`;
   const featuresOpen = expandedFeatures.has(a.key);
@@ -342,10 +342,10 @@ function renderAccountPanel(a, live) {
   } else if (activityPayload?.syncError || activityError) {
     activityBody = renderLoadError(activityPayload?.syncError || activityError);
   } else {
-    activityBody = renderLoading(activityPayload ? "Syncing run history\u2026" : undefined);
+    activityBody = renderLoading(activityPayload ? "正在同步运行历史\u2026" : undefined);
   }
   const featureDetails = `<details class="account-feature-details" data-feature-details="${U.escapeAttr(a.key)}" ${featuresOpen ? "open" : ""}>
-      <summary><span class="acc-detail-toggle account-feature-caret" aria-hidden="true"><i class="ph ph-caret-right"></i></span><span>Activity Status</span>${activitySummary ? `<span class="act-summary-verdict">${activitySummary}</span>` : ""}</summary>
+      <summary><span class="acc-detail-toggle account-feature-caret" aria-hidden="true"><i class="ph ph-caret-right"></i></span><span>活动状态</span>${activitySummary ? `<span class="act-summary-verdict">${activitySummary}</span>` : ""}</summary>
       ${activityBody}
     </details>`;
 
@@ -356,11 +356,11 @@ function renderAccountPanel(a, live) {
         <div class="account-card-main">
           <div class="panel-head">
             <h2>
-                <button type="button" class="acc-detail-toggle" data-toggle-details="${U.escapeAttr(a.key)}" aria-expanded="${isExpanded}" aria-controls="${detailsId}" title="${isExpanded ? "Collapse details" : "Expand details"}"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+                <button type="button" class="acc-detail-toggle" data-toggle-details="${U.escapeAttr(a.key)}" aria-expanded="${isExpanded}" aria-controls="${detailsId}" title="${isExpanded ? "收起详情" : "展开详情"}"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
               ${U.escapeHtml(a.email)}
             </h2>
             ${a.index != null ? `<span class="tag-mini acc-tag-account-id">ACCOUNT_${a.index}</span>` : ""}
-            ${a.configured ? "" : '<span class="tag-mini">unconfigured</span>'}
+            ${a.configured ? "" : '<span class="tag-mini">未配置</span>'}
           </div>
         </div>
         <span class="acc-detail-actions">${selectCheckbox}${runButton}</span>
@@ -369,7 +369,7 @@ function renderAccountPanel(a, live) {
         ${detailGroups(a, protection)}
       </div>
       <div class="account-secondary-row">
-        <aside class="account-protection-rail" aria-label="Streak protection">${protectionChip}</aside>
+        <aside class="account-protection-rail" aria-label="连续记录保护">${protectionChip}</aside>
         ${featureDetails}
         <div class="acc-feature-actions">${deleteButton}</div>
       </div>
@@ -392,7 +392,7 @@ function render(root) {
   }
 
   if (!accounts.length) {
-    container.innerHTML = '<p class="empty-note" style="padding:1.25rem">No accounts configured or observed yet.</p>';
+    container.innerHTML = '<p class="empty-note" style="padding:1.25rem">尚未配置或检测到任何账号。</p>';
     renderBatchToolbar(root);
     return;
   }
@@ -492,7 +492,7 @@ function render(root) {
 
 export default {
   id: "accounts",
-  label: "Accounts",
+  label: "账号",
   interval: 10000,
 
   mount(root, ctx) {
@@ -502,32 +502,32 @@ export default {
       <p class="notice notice--warn" id="accountsError" hidden></p>
       <div class="panel batch-select-box" id="accountsBatchToolbar">
           <div class="batch-select-header">
-              <h2 class="batch-select-title">Batch run</h2>
+              <h2 class="batch-select-title">批量运行</h2>
               <div class="batch-select-controls">
                   <label class="check">
                       <input type="checkbox" id="accountsSelectAll">
-                      <span>Select all</span>
+                      <span>全选</span>
                   </label>
-                  <span class="hint" id="accountsSelectedCount"><span id="accountsSelectedCountValue">0/0</span><span class="accounts-selected-label"> selected</span></span>
-                  <button type="button" class="btn btn-primary btn-small accounts-run-selected" id="accountsRunSelected" aria-label="Run selected accounts" title="Run selected accounts" disabled><i class="ph ph-play accounts-run-selected-icon" aria-hidden="true"></i><span class="accounts-run-selected-label">Run selected</span></button>
+                  <span class="hint" id="accountsSelectedCount"><span id="accountsSelectedCountValue">已选 0/0</span><span class="accounts-selected-label"></span></span>
+                  <button type="button" class="btn btn-primary btn-small accounts-run-selected" id="accountsRunSelected" aria-label="运行所选账号" title="运行所选账号" disabled><i class="ph ph-play accounts-run-selected-icon" aria-hidden="true"></i><span class="accounts-run-selected-label">运行所选</span></button>
               </div>
           </div>
       </div>
       <div id="accountsContainer">
-          <p class="empty-note" style="padding:1.25rem">Loading accounts configuration details&hellip;</p>
+          <p class="empty-note" style="padding:1.25rem">正在加载账号配置详情…</p>
       </div>
       <section class="panel toggle-banner" aria-labelledby="accounts-history-heading">
         <div class="toggle-banner-copy">
-          <h2 class="toggle-banner-title" id="accounts-history-heading">Include removed and disabled servers</h2>
-          <p class="toggle-banner-help">Show retained accounts as read-only.</p>
+          <h2 class="toggle-banner-title" id="accounts-history-heading">包含已移除和已停用的服务器</h2>
+          <p class="toggle-banner-help">以只读方式显示保留的账号。</p>
         </div>
         <label class="toggle-banner-toggle">
-          <input type="checkbox" id="accountsIncludeHistory" role="switch" aria-label="Include removed and disabled servers" ${includeHistory ? "checked" : ""}>
+          <input type="checkbox" id="accountsIncludeHistory" role="switch" aria-label="包含已移除和已停用的服务器" ${includeHistory ? "checked" : ""}>
           <span class="toggle-banner-track" aria-hidden="true"></span>
         </label>
       </section>
-      <p class="hint" style="margin-top: 1.5rem;">Accounts are configured in the bot&rsquo;s <code>.env</code> (<code>ACCOUNT_N_*</code>).
-      The control API exposes full local email addresses but never sends passwords, recovery addresses, TOTP secrets, or proxy credentials.</p>
+      <p class="hint" style="margin-top: 1.5rem;">账号在机器人的 <code>.env</code> 中配置（<code>ACCOUNT_N_*</code>）。
+      控制 API 会显示本地完整邮箱地址，但绝不会发送密码、恢复邮箱、TOTP 密钥或代理凭据。</p>
     `;
     mounted = true;
 

@@ -19,23 +19,23 @@
 // disappear from the table.
 // ---------------------------------------------------------------------------
 const GROUPS = {
-  search: { label: "Searches", order: 10 },
-  "mobile-search": { label: "Mobile search quota", order: 11 },
-  "account-run": { label: "Account run", order: 1 },
-  "daily-set": { label: "Daily Set", order: 20 },
-  promotions: { label: "Promotions", order: 25 }, // v4: Daily Set + More Promos are not separable
-  "more-promotions": { label: "More Promos", order: 30 },
-  punchcards: { label: "Punch Cards", order: 40 },
-  "read-to-earn": { label: "Read to Earn", order: 50 },
-  "earn-page": { label: "Earn Page", order: 55 },
-  "daily-check-in": { label: "Daily Check-in", order: 60 },
-  "bonus-claim": { label: "Bonus Claim", order: 70 },
-  "visual-search": { label: "Visual Search", order: 80 },
-  "streak-protection": { label: "Streak Protection", order: 90 },
-  "edge-browsing": { label: "Edge Browsing", order: 100 },
-  "app-rewards": { label: "App Rewards", order: 85 },
-  "search-perk": { label: "Search Perk", order: 110 },
-  other: { label: "Other", order: 900 },
+  search: { label: "搜索", order: 10 },
+  "mobile-search": { label: "移动搜索配额", order: 11 },
+  "account-run": { label: "账号运行", order: 1 },
+  "daily-set": { label: "每日任务", order: 20 },
+  promotions: { label: "活动推广", order: 25 }, // v4: Daily Set + More Promos are not separable
+  "more-promotions": { label: "更多活动", order: 30 },
+  punchcards: { label: "打卡任务", order: 40 },
+  "read-to-earn": { label: "阅读赚积分", order: 50 },
+  "earn-page": { label: "Earn 页面", order: 55 },
+  "daily-check-in": { label: "每日签到", order: 60 },
+  "bonus-claim": { label: "领取奖励", order: 70 },
+  "visual-search": { label: "视觉搜索", order: 80 },
+  "streak-protection": { label: "连续记录保护", order: 90 },
+  "edge-browsing": { label: "Edge 浏览", order: 100 },
+  "app-rewards": { label: "应用奖励", order: 85 },
+  "search-perk": { label: "搜索加成", order: 110 },
+  other: { label: "其他", order: 900 },
 };
 
 const ACTIVITY_GROUP = {
@@ -96,9 +96,9 @@ const INFORMATIONAL_PENDING = new Set(["step-incomplete"]);
 // `error`. The reasons below are the ones the script produces.
 // ---------------------------------------------------------------------------
 const DEFERRALS = [
-  { kind: "bot-score", re: /bot-score warning/i, label: "high bot score" },
-  { kind: "rate-limit", re: /service rate limit/i, label: "service rate limit" },
-  { kind: "access-rejected", re: /service rejected account access/i, label: "access rejected" },
+  { kind: "bot-score", re: /bot-score warning/i, label: "机器人评分过高" },
+  { kind: "rate-limit", re: /service rate limit/i, label: "服务限流" },
+  { kind: "access-rejected", re: /service rejected account access/i, label: "访问被拒绝" },
 ];
 
 /** @returns {{kind:string,label:string,reason:string,cutShort:boolean}|null} */
@@ -109,7 +109,7 @@ function classifyDeferral(account) {
   if (hit) return { kind: hit.kind, label: hit.label, reason: String(error), cutShort: status === "partial" };
   // "skipped" only ever comes from a deferral, even one this list doesn't know.
   return status === "skipped"
-    ? { kind: "skipped", label: "skipped", reason: String(error), cutShort: false }
+    ? { kind: "skipped", label: "已跳过", reason: String(error), cutShort: false }
     : null;
 }
 
@@ -572,17 +572,17 @@ function compactDay(day) {
 // pipeline (grouping, reconciliation, UI) is shared.
 // ---------------------------------------------------------------------------
 const V4_SOURCES = {
-  search: { activity: "search", label: "Search" },
-  bonus: { activity: "v4-bonus-search", label: "Bonus search" },
-  searchOnBing: { activity: "v4-search-on-bing", label: "Search on Bing" },
-  urlReward: { activity: "v4-url-reward", label: "Promotions" },
-  read: { activity: "read-to-earn", label: "Read to Earn" },
-  checkIn: { activity: "daily-check-in", label: "Daily check-in" },
-  claimBonus: { activity: "doClaimBonusPoints", label: "Bonus claim" },
-  claimReward: { activity: "v4-claim-reward", label: "Reward claim" },
-  visualSearch: { activity: "visual-search", label: "Visual search" },
-  appReward: { activity: "v4-app-reward", label: "App reward" },
-  punchcard: { activity: "punchcard-child", label: "Punch card" },
+  search: { activity: "search", label: "搜索" },
+  bonus: { activity: "v4-bonus-search", label: "额外搜索" },
+  searchOnBing: { activity: "v4-search-on-bing", label: "搜索活动" },
+  urlReward: { activity: "v4-url-reward", label: "活动推广" },
+  read: { activity: "read-to-earn", label: "阅读赚积分" },
+  checkIn: { activity: "daily-check-in", label: "每日签到" },
+  claimBonus: { activity: "doClaimBonusPoints", label: "领取奖励" },
+  claimReward: { activity: "v4-claim-reward", label: "领取奖励" },
+  visualSearch: { activity: "visual-search", label: "视觉搜索" },
+  appReward: { activity: "v4-app-reward", label: "应用奖励" },
+  punchcard: { activity: "punchcard-child", label: "打卡任务" },
 };
 
 const V4_SKIP_REASONS = { Fraud_UserWarning_BotScore_UX: "Microsoft bot-score warning detected" };
@@ -590,8 +590,8 @@ const v4SkipError = (reason) => V4_SKIP_REASONS[reason] || `Skipped: ${reason}`;
 
 /** v4's Edge browsing progress, expressed as one completion item. */
 function v4EdgeItem(edge) {
-  const progress = edge.reportsTotal != null ? `${edge.reportsCompleted ?? 0}/${edge.reportsTotal} reports` : "";
-  const base = { activity: "edge-browsing", label: "Edge browsing", pointsGained: 0, pointsKnown: false, message: progress };
+  const progress = edge.reportsTotal != null ? `${edge.reportsCompleted ?? 0}/${edge.reportsTotal} 次上报` : "";
+  const base = { activity: "edge-browsing", label: "Edge 浏览", pointsGained: 0, pointsKnown: false, message: progress };
   switch (edge.status) {
     case "complete": return { ...base, category: "completed", status: "confirmed", reason: "offer-complete" };
     case "skipped": return { ...base, category: "unavailable", status: "skipped", reason: "offer-unavailable" };
@@ -631,7 +631,7 @@ function v4RunToEntries({ run, endedAt, runId, skips }) {
         status = "skipped";
         error = v4SkipError(skip.reason);
       } else if (status === "failed" && error) {
-        incomplete.push({ activity: "v4-account", label: "Account run", category: "incomplete", status: "failed", reason: "activity-error", message: error, pointsGained: 0, pointsKnown: false });
+        incomplete.push({ activity: "v4-account", label: "账号运行", category: "incomplete", status: "failed", reason: "activity-error", message: error, pointsGained: 0, pointsKnown: false });
       }
       if (a.edgeBrowsing) {
         const item = v4EdgeItem(a.edgeBrowsing);

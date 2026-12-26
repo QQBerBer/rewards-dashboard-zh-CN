@@ -1092,6 +1092,9 @@ main {
   align-items: center;
   gap: var(--space-8);
 }
+.field--inline > span {
+  white-space: nowrap;
+}
 .field--grow {
   flex: 1 1 var(--field-grow-basis);
 }
@@ -1253,7 +1256,7 @@ tbody tr:hover {
   font-size: var(--font-2xs);
   font-weight: 600;
   color: var(--text-muted);
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: var(--tracking-wide);
 }
 .kv dd {
@@ -1527,7 +1530,7 @@ tbody tr:hover {
   font-size: var(--font-2xs); 
   color: var(--text-muted);
   font-weight: 600;
-  text-transform: lowercase;
+  text-transform: none;
   margin-top: var(--space-4);
   opacity: 0.8;
   white-space: normal !important;
@@ -2194,7 +2197,7 @@ tbody tr:hover {
   margin: 0 0 var(--space-8);
   font-size: var(--font-2xs);
   font-weight: 700;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: var(--tracking-wide);
   color: var(--energy-high-accent);
 }

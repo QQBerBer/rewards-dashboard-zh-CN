@@ -13,13 +13,22 @@ let refreshSequence = 0;
 
 let currencyChoices = null;
 
+const STATUS_LABELS = {
+  connected: "已连接",
+  disabled: "已停用",
+  authentication: "认证失败",
+  api: "接口错误",
+  unreachable: "无法连接",
+  unexpected: "响应异常",
+};
+
 function currencySelectOptions(selected) {
   currencyChoices ||= currencyOptions();
   const options = [...currencyChoices];
   // keep a stored value selectable even if this browser's list lacks it
   if (selected && !options.some((option) => option.code === selected))
     options.push({ code: selected, label: selected });
-  return `<option value="">Not set</option>${options.map((option) =>
+  return `<option value="">未设置</option>${options.map((option) =>
     `<option value="${U.escapeAttr(option.code)}"${option.code === selected ? " selected" : ""}>${U.escapeHtml(option.label)}</option>`).join("")}`;
 }
 
@@ -34,7 +43,7 @@ function oneUnit(code) {
 
 function valueMeta(connection) {
   return connection.currency && connection.pointsPerUnit
-    ? ` \u00b7 ${Number(connection.pointsPerUnit).toLocaleString()} pts per ${oneUnit(connection.currency)}`
+    ? ` \u00b7 每 ${oneUnit(connection.currency)} 需 ${Number(connection.pointsPerUnit).toLocaleString()} 积分`
     : "";
 }
 
@@ -42,31 +51,31 @@ function pointsValueTemplate(edited) {
   const symbol = edited?.currency ? currencySymbol(edited.currency) : "";
   return `
         <div class="field-item field-wide points-value" role="group" aria-labelledby="points-value-title">
-          <span id="points-value-title" class="points-value-title">Points value <span class="field-hint">(optional)</span></span>
-          <span class="field-hint">Show this server's points as an estimated amount on the Overview. Rates differ by country and reward, so enter what you actually redeem for.</span>
+          <span id="points-value-title" class="points-value-title">积分估值 <span class="field-hint">（可选）</span></span>
+          <span class="field-hint">在总览页将该服务器的积分显示为预估金额。不同国家和奖励的汇率不同，请填写你实际兑换时的比例。</span>
           <div class="field-grid">
             <label class="field field-item">
-              <span>Currency</span>
+              <span>货币</span>
               <select class="input" name="currency">${currencySelectOptions(edited?.currency || "")}</select>
             </label>
             <label class="field field-item">
-              <span>Reward cost (points)</span>
+              <span>奖励所需积分</span>
               <input class="input" name="rewardCost" data-calc="points" type="number" inputmode="decimal" min="0" step="any"
                 autocomplete="off" value="${U.escapeAttr(edited?.rewardCost ?? "")}">
             </label>
             <label class="field field-item">
-              <span id="points-worth-label">Is worth${symbol ? ` (${U.escapeHtml(symbol)})` : ""}</span>
+              <span id="points-worth-label">价值${symbol ? `（${U.escapeHtml(symbol)}）` : ""}</span>
               <input class="input" name="rewardWorth" data-calc="worth" type="number" inputmode="decimal" min="0" step="any"
                 autocomplete="off" value="${U.escapeAttr(edited?.rewardWorth ?? "")}">
             </label>
             <label class="field field-item">
-              <span id="points-rate-label">Points per 1 ${U.escapeHtml(symbol || "unit")}</span>
+              <span id="points-rate-label">每 1 ${U.escapeHtml(symbol || "单位")} 所需积分</span>
               <input class="input" name="pointsPerUnit" type="number" inputmode="decimal" min="0" step="any"
                 autocomplete="off" value="${U.escapeAttr(edited?.pointsPerUnit ?? "")}" aria-describedby="points-calc-hint">
             </label>
-            <button type="button" class="btn btn-warn" data-action="clear-points-value" title="Clear the currency and all values">Clear</button>
+            <button type="button" class="btn btn-warn" data-action="clear-points-value" title="清除货币和所有数值">清空</button>
           </div>
-          <span id="points-calc-hint" class="field-hint">Points per unit is calculated as reward cost divided by worth. Entering a rate directly clears the reward inputs.</span>
+          <span id="points-calc-hint" class="field-hint">每单位积分按“奖励所需积分 ÷ 价值”计算。直接输入汇率会清空奖励输入项。</span>
         </div>`;
 }
 
@@ -76,47 +85,47 @@ function formTemplate(edited) {
   const hasToken = Boolean(edited?.hasToken);
   return `
     <form id="connection-form" class="connection-form form" aria-labelledby="connection-form-heading">
-      <h3 id="connection-form-heading" class="connection-form-title">${edited ? `Edit ${U.escapeHtml(edited.name)}` : "Add server"}</h3>
+      <h3 id="connection-form-heading" class="connection-form-title">${edited ? `编辑 ${U.escapeHtml(edited.name)}` : "添加服务器"}</h3>
       <div class="field-grid">
         <label class="field field-item">
-          <span>Name</span>
+          <span>名称</span>
           <input class="input" name="name" ${nameHidden ? "" : "required"} maxlength="120" autocomplete="off"
-            placeholder="${nameHidden ? "Hidden; leave blank to keep" : "alpha"}"
+            placeholder="${nameHidden ? "已隐藏；留空则保持不变" : "alpha"}"
             value="${U.escapeAttr(nameHidden ? "" : edited?.name || "")}">
         </label>
         <label class="field field-item">
-          <span>Control API URL</span>
+          <span>控制 API 地址</span>
           <input class="input" name="apiUrl" type="url" inputmode="url" ${urlHidden ? "" : "required"} maxlength="2048"
             autocomplete="off" autocapitalize="off" spellcheck="false"
-            placeholder="${urlHidden ? "Hidden; leave blank to keep" : "http://server:3010"}"
+            placeholder="${urlHidden ? "已隐藏；留空则保持不变" : "http://server:3010"}"
             value="${U.escapeAttr(urlHidden ? "" : edited?.apiUrl || "")}">
         </label>
         <div class="field field-item field-wide">
-          <label for="connection-token">Control API token <span class="field-hint">(optional)</span></label>
+          <label for="connection-token">控制 API 令牌 <span class="field-hint">（可选）</span></label>
           <div class="input-group">
             <input class="input input--mono" id="connection-token" name="apiToken" type="password" maxlength="4096"
               autocomplete="new-password" autocapitalize="off" spellcheck="false" aria-describedby="connection-token-hint"
-              placeholder="${hasToken ? "Stored token (leave blank to keep)" : "Paste token"}">
-            <button type="button" class="btn" data-action="toggle-token" aria-controls="connection-token" aria-pressed="false">Show</button>
-            ${hasToken ? `<button type="button" class="btn btn-danger" data-action="arm-clear-token">Delete</button>
+              placeholder="${hasToken ? "已保存令牌（留空则保持不变）" : "粘贴令牌"}">
+            <button type="button" class="btn" data-action="toggle-token" aria-controls="connection-token" aria-pressed="false">显示</button>
+            ${hasToken ? `<button type="button" class="btn btn-danger" data-action="arm-clear-token">删除</button>
             <span class="acc-delete-confirm" data-token-confirm hidden>
-              <button type="button" class="btn btn-icon" data-action="cancel-clear-token" aria-label="Cancel delete token" title="Cancel delete token"><i class="ph ph-x" aria-hidden="true"></i></button>
-              <button type="button" class="btn btn-danger btn-icon" data-action="clear-token" aria-label="Confirm delete stored token" title="Delete the stored token"><i class="ph ph-trash" aria-hidden="true"></i></button>
+              <button type="button" class="btn btn-icon" data-action="cancel-clear-token" aria-label="取消删除令牌" title="取消删除令牌"><i class="ph ph-x" aria-hidden="true"></i></button>
+              <button type="button" class="btn btn-danger btn-icon" data-action="clear-token" aria-label="确认删除已保存的令牌" title="删除已保存的令牌"><i class="ph ph-trash" aria-hidden="true"></i></button>
             </span>
             <input type="hidden" name="clearToken" value="1" disabled>` : ""}
           </div>
           <span id="connection-token-hint" class="field-hint">${hasToken
-            ? "A token is stored. If you change the URL, enter the token again or clear it."
-            : "Stored on the dashboard and never displayed again."}</span>
+            ? "已保存令牌。如果更改了地址，请重新输入令牌或将其清除。"
+            : "保存在控制面板中，之后不会再显示。"}</span>
         </div>
         ${pointsValueTemplate(edited)}
       </div>
-      ${nameHidden || urlHidden ? '<p class="hint">Fields containing the stored token are hidden. Leave them blank to keep their existing values.</p>' : ""}
+      ${nameHidden || urlHidden ? '<p class="hint">包含已保存令牌的字段已隐藏。留空即可保留现有值。</p>' : ""}
       <div id="connection-message" class="notice" role="status" hidden></div>
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">${edited ? "Save changes" : "Add server"}</button>
-        <button type="button" class="btn" data-action="test-form">Test connection</button>
-        <button type="button" class="btn" data-action="cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary">${edited ? "保存更改" : "添加服务器"}</button>
+        <button type="button" class="btn" data-action="test-form">测试连接</button>
+        <button type="button" class="btn" data-action="cancel">取消</button>
       </div>
     </form>`;
 }
@@ -127,42 +136,42 @@ function render() {
   rootEl.innerHTML = `
     <section class="panel" aria-labelledby="connections-heading">
       <div class="panel-head">
-        <h2 id="connections-heading">Connections</h2>
-        <button type="button" class="btn btn-primary" data-action="add" ${formOpen ? "disabled" : ""}>Add server</button>
+        <h2 id="connections-heading">连接</h2>
+        <button type="button" class="btn btn-primary" data-action="add" ${formOpen ? "disabled" : ""}>添加服务器</button>
       </div>
       <div class="connections-intro">
-        <p class="hint">Each server has its own accounts, history, schedule and controls.</p>
-        ${connections.length > 1 ? '<p class="hint" id="connection-reorder-help">Drag the handle to reorder servers, or focus it and use the arrow keys.</p>' : ""}
+        <p class="hint">每台服务器都有各自的账号、历史、定时计划和运行控制。</p>
+        ${connections.length > 1 ? '<p class="hint" id="connection-reorder-help">拖动把手可调整服务器顺序，也可以聚焦把手后用方向键移动。</p>' : ""}
       </div>
       ${formOpen ? formTemplate(edited) : '<div id="connection-message" class="notice" role="status" hidden></div>'}
       <div class="connection-list">
         ${connections.length ? connections.map((connection) => `
           <article class="connection-row" data-connection-id="${U.escapeAttr(connection.id)}">
             <button type="button" class="connection-grab" data-grab="${U.escapeAttr(connection.id)}"
-              aria-label="Reorder ${U.escapeAttr(connection.name)}" ${connections.length > 1 ? 'aria-describedby="connection-reorder-help"' : ""}
-              title="Drag or use arrow keys to reorder" ${connections.length < 2 || formOpen ? "disabled" : ""}>
+              aria-label="调整 ${U.escapeAttr(connection.name)} 的顺序" ${connections.length > 1 ? 'aria-describedby="connection-reorder-help"' : ""}
+              title="拖动或使用方向键调整顺序" ${connections.length < 2 || formOpen ? "disabled" : ""}>
               <i class="ph ph-dots-nine" aria-hidden="true"></i>
             </button>
             <div class="connection-info">
               <div class="connection-title">
                 <h3>${U.escapeHtml(connection.name)}</h3>
-                <span class="pill ${connection.status === "connected" ? "pill-success" : connection.status === "disabled" ? "pill-idle" : "pill-warn"}">${U.escapeHtml(connection.status)}</span>
+                <span class="pill ${connection.status === "connected" ? "pill-success" : connection.status === "disabled" ? "pill-idle" : "pill-warn"}">${U.escapeHtml(STATUS_LABELS[connection.status] || connection.status)}</span>
               </div>
-              <span class="connection-meta">${U.escapeHtml(connection.apiUrl)}${U.escapeHtml(valueMeta(connection))} · ${connection.checkedAt ? `Checked ${U.escapeHtml(U.fmtDateTime(connection.checkedAt))}` : "Not checked yet"}${connection.lastError ? ` · ${U.escapeHtml(connection.lastError)}` : ""}</span>
+              <span class="connection-meta">${U.escapeHtml(connection.apiUrl)}${U.escapeHtml(valueMeta(connection))} · ${connection.checkedAt ? `检查于 ${U.escapeHtml(U.fmtDateTime(connection.checkedAt))}` : "尚未检查"}${connection.lastError ? ` · ${U.escapeHtml(connection.lastError)}` : ""}</span>
             </div>
             <div class="connection-actions">
-              <button type="button" class="btn btn-small" data-action="edit" data-id="${U.escapeAttr(connection.id)}">Edit</button>
-              <button type="button" class="btn btn-small" data-action="test" data-id="${U.escapeAttr(connection.id)}">Test</button>
-              <button type="button" class="btn btn-small" data-action="toggle" data-id="${U.escapeAttr(connection.id)}">${connection.enabled ? "Disable" : "Enable"}</button>
-              <button type="button" class="btn btn-small btn-collapse" data-action="export" data-id="${U.escapeAttr(connection.id)}" aria-label="Export ${U.escapeAttr(connection.name)}" ${formOpen ? "disabled" : ""} title="Export this server's data for an older dashboard"><i class="ph ph-export btn-collapse-icon" aria-hidden="true"></i><span class="btn-collapse-label">Export</span></button>
+              <button type="button" class="btn btn-small" data-action="edit" data-id="${U.escapeAttr(connection.id)}">编辑</button>
+              <button type="button" class="btn btn-small" data-action="test" data-id="${U.escapeAttr(connection.id)}">测试</button>
+              <button type="button" class="btn btn-small" data-action="toggle" data-id="${U.escapeAttr(connection.id)}">${connection.enabled ? "停用" : "启用"}</button>
+              <button type="button" class="btn btn-small btn-collapse" data-action="export" data-id="${U.escapeAttr(connection.id)}" aria-label="导出 ${U.escapeAttr(connection.name)}" ${formOpen ? "disabled" : ""} title="导出此服务器的数据，供旧版控制面板使用"><i class="ph ph-export btn-collapse-icon" aria-hidden="true"></i><span class="btn-collapse-label">导出</span></button>
               ${armedRemove === connection.id
                 ? `<span class="acc-delete-confirm">
-                    <button type="button" class="btn btn-icon btn-small" data-action="cancel-remove" data-id="${U.escapeAttr(connection.id)}" aria-label="Cancel remove" title="Cancel remove"><i class="ph ph-x" aria-hidden="true"></i></button>
-                    <button type="button" class="btn btn-danger btn-icon btn-small" data-action="remove" data-id="${U.escapeAttr(connection.id)}" aria-label="Confirm remove ${U.escapeAttr(connection.name)}" title="Remove this server. Its historical data will be retained."><i class="ph ph-trash" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-icon btn-small" data-action="cancel-remove" data-id="${U.escapeAttr(connection.id)}" aria-label="取消移除" title="取消移除"><i class="ph ph-x" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-danger btn-icon btn-small" data-action="remove" data-id="${U.escapeAttr(connection.id)}" aria-label="确认移除 ${U.escapeAttr(connection.name)}" title="移除此服务器。其历史数据会被保留。"><i class="ph ph-trash" aria-hidden="true"></i></button>
                   </span>`
-                : `<button type="button" class="btn btn-danger btn-small btn-collapse" data-action="arm-remove" data-id="${U.escapeAttr(connection.id)}" aria-label="Remove ${U.escapeAttr(connection.name)}" title="${formOpen ? "Finish editing before removing a server" : "Remove this server"}" ${formOpen ? "disabled" : ""}><i class="ph ph-trash btn-collapse-icon" aria-hidden="true"></i><span class="btn-collapse-label">Remove</span></button>`}
+                : `<button type="button" class="btn btn-danger btn-small btn-collapse" data-action="arm-remove" data-id="${U.escapeAttr(connection.id)}" aria-label="移除 ${U.escapeAttr(connection.name)}" title="${formOpen ? "请先完成编辑再移除服务器" : "移除此服务器"}" ${formOpen ? "disabled" : ""}><i class="ph ph-trash btn-collapse-icon" aria-hidden="true"></i><span class="btn-collapse-label">移除</span></button>`}
             </div>
-          </article>`).join("") : '<p class="empty-note">No servers configured. Add a connection to get started.</p>'}
+          </article>`).join("") : '<p class="empty-note">尚未配置服务器。添加一个连接即可开始使用。</p>'}
       </div>
     </section>`;
 }
@@ -193,18 +202,18 @@ function formValues() {
   const rewardWorth = worthText === "" ? null : Number(worthText);
   if ((rewardCost === null) !== (rewardWorth === null) ||
       (rewardCost !== null && (!(rewardCost > 0) || !(rewardWorth > 0)))) {
-    message("Enter both the reward cost and worth above zero, or leave both blank.", false);
+    message("请同时填写大于 0 的奖励所需积分和价值，或将两者都留空。", false);
     return null;
   }
   if (rewardCost !== null) {
     const calculated = rateFromReward(rewardCost, rewardWorth);
     if (!Number.isFinite(calculated) || calculated <= 0) {
-      message("The calculated rate must be greater than zero after rounding to four decimal places.", false);
+      message("四舍五入到四位小数后，计算出的汇率必须大于 0。", false);
       return null;
     }
   }
   if ((currency === null) !== (pointsPerUnit === null) || (pointsPerUnit !== null && !(pointsPerUnit > 0))) {
-    message("Set both a currency and a points rate above zero, or leave both blank.", false);
+    message("请同时设置货币和大于 0 的积分汇率，或将两者都留空。", false);
     return null;
   }
   body.currency = currency;
@@ -221,8 +230,8 @@ function syncCurrencyLabels() {
   const symbol = code ? currencySymbol(code) : "";
   const rate = U.$("#points-rate-label", rootEl);
   const worth = U.$("#points-worth-label", rootEl);
-  if (rate) rate.textContent = `Points per 1 ${symbol || "unit"}`;
-  if (worth) worth.textContent = `Is worth${symbol ? ` (${symbol})` : ""}`;
+  if (rate) rate.textContent = `每 1 ${symbol || "单位"} 所需积分`;
+  if (worth) worth.textContent = `价值${symbol ? `（${symbol}）` : ""}`;
 }
 
 function syncRateFromReward() {
@@ -258,7 +267,7 @@ function clearDrag() {
 
 export default {
   id: "connections",
-  label: "Connections",
+  label: "连接",
   interval: 10000,
   mount(root, ctx) {
     rootEl = root;
@@ -269,7 +278,7 @@ export default {
       void run(async () => {
         await context.api.reorderConnections(ids);
         await this.refresh(context, { force: true });
-        message("Server order updated.", true);
+        message("服务器顺序已更新。", true);
         if (focusId) {
           [...root.querySelectorAll("[data-grab]")].find((handle) => handle.dataset.grab === focusId)?.focus();
         }
@@ -355,7 +364,7 @@ export default {
         const input = U.$("#connection-token", rootEl);
         const show = input.type === "password";
         input.type = show ? "text" : "password";
-        button.textContent = show ? "Hide" : "Show";
+        button.textContent = show ? "隐藏" : "显示";
         button.setAttribute("aria-pressed", String(show));
         return;
       }
@@ -375,10 +384,10 @@ export default {
           const input = U.$("#connection-token", form);
           input.value = "";
           input.disabled = true;
-          input.placeholder = "Token will be deleted on save";
+          input.placeholder = "保存时将删除令牌";
           U.$('[name="clearToken"]', form).disabled = false;
           U.$('[data-action="toggle-token"]', form).disabled = true;
-          U.$("#connection-token-hint", form).textContent = "The stored token is removed when you save changes.";
+          U.$("#connection-token-hint", form).textContent = "保存更改后，已保存的令牌将被移除。";
         }
         armedAt = action === "arm-clear-token" ? performance.now() : null;
         confirmEl.hidden = action !== "arm-clear-token";
@@ -421,7 +430,7 @@ export default {
           location.reload();
         } else if (action === "export" && connection) {
           const result = await context.api.exportConnection(id);
-          message(`Export saved in the data directory as ${result.filename}. Automatic run settings are preserved.`, true);
+          message(`已导出到数据目录：${result.filename}。自动运行设置已保留。`, true);
         } else if (action === "remove" && connection) {
           armedRemove = null;
           armedAt = null;

@@ -51,7 +51,7 @@ fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
 const publicRealDir = fs.realpathSync(PUBLIC_DIR);
 const relativeDataDir = path.relative(publicRealDir, fs.realpathSync(dataDir));
 if (!relativeDataDir || (!relativeDataDir.startsWith(`..${path.sep}`) && relativeDataDir !== ".." && !path.isAbsolute(relativeDataDir)))
-  throw new Error("The data directory must not be inside the public static directory.");
+  throw new Error("数据目录不能位于 public 静态目录内。");
 const dbFile = path.join(dataDir, "dashboard.sqlite");
 const existingDatabase = fs.existsSync(dbFile) && fs.statSync(dbFile).size > 0;
 for (const suffix of ["", "-wal", "-shm"]) {
@@ -65,7 +65,7 @@ for (const suffix of ["", "-wal", "-shm"]) {
   }
   const fd = fs.openSync(file, fs.constants.O_RDWR | fs.constants.O_CREAT | (fs.constants.O_NOFOLLOW || 0), 0o600);
   try {
-    if (!fs.fstatSync(fd).isFile()) throw new Error("Dashboard database files must be regular files.");
+    if (!fs.fstatSync(fd).isFile()) throw new Error("控制面板数据库文件必须是普通文件。");
     fs.fchmodSync(fd, 0o600);
   } finally {
     fs.closeSync(fd);
@@ -113,7 +113,7 @@ if (legacyStore) legacyStore.close();
 const multiHub = new MultiEventHub({ replay: LOG_REPLAY, log });
 const runtimes = new Map();
 const runtimeErrors = new Map();
-const AUTH_HINT = "Control API authentication was rejected. Check the connection token.";
+const AUTH_HINT = "Control API 认证被拒绝。请检查连接令牌。";
 
 function createRuntime(server) {
   const config = connections.getClientConfig(server.id);
@@ -158,7 +158,7 @@ function describeSchedule(sched) {
     ...sched,
     description: sched.enabled
       ? describeCron(sched.cron) || sched.cron
-      : "Not scheduled",
+      : "未安排定时",
   };
 }
 
@@ -175,7 +175,7 @@ function describeRemoteSchedule(sched) {
     description:
       sched.enabled && sched.cron
         ? describeCron(sched.cron) || sched.cron
-        : "Not scheduled",
+        : "未安排定时",
     nextRunAt: next ? next.toISOString() : null,
   };
 }
@@ -362,7 +362,7 @@ async function pollOnce() {
   if (backend.authRequired && !config.token) {
     backend.authOk = false;
     backend.lastError =
-      "Control API requires a token. Update the connection token.";
+      "Control API 需要令牌。请更新连接令牌。";
     backend.bot = { state: health.state || "unknown" };
     return;
   }
@@ -379,7 +379,7 @@ async function pollOnce() {
     backend.bot = null;
     if (e.statusCode === 401 || e.statusCode === 403) authFailed = true;
     backend.lastError =
-      authFailed ? AUTH_HINT : `Status unavailable (${scrub(e.message)})`;
+      authFailed ? AUTH_HINT : `状态不可用（${scrub(e.message)}）`;
   }
 
   // The bot's own /schedule endpoint is optional - older bot images (or ones
@@ -525,7 +525,7 @@ function requireDashboardAuth(res) {
     "Content-Type": "text/plain; charset=utf-8",
     "Cache-Control": "no-store",
   });
-  res.end("Authentication required");
+  res.end("需要身份验证");
 }
 
 function readJsonBody(req, limitBytes = 2_000_000) {
@@ -536,7 +536,7 @@ function readJsonBody(req, limitBytes = 2_000_000) {
       size += chunk.length;
       if (size > limitBytes) {
         req.destroy();
-        reject(new Error("Request body too large"));
+        reject(new Error("请求体过大"));
         return;
       }
       chunks.push(chunk);
@@ -547,7 +547,7 @@ function readJsonBody(req, limitBytes = 2_000_000) {
       try {
         resolve(JSON.parse(raw));
       } catch {
-        reject(new Error("Invalid JSON body"));
+        reject(new Error("JSON 请求体无效"));
       }
     });
     req.on("error", reject);
@@ -596,7 +596,7 @@ async function forwardRequest(runtime, res, method, apiPath, body, retryComplete
     const payload = runtime.scrub(
       e.body && typeof e.body === "object"
         ? e.body
-        : { error: e.message || "Control API unreachable" },
+        : { error: e.message || "无法连接控制 API" },
     );
     if (status === 401) payload.hint = AUTH_HINT;
     return sendJson(res, status, payload);
@@ -609,22 +609,22 @@ function serveStatic(res, pathname) {
   const relative = path.relative(PUBLIC_DIR, filePath);
   if (relative.startsWith(`..${path.sep}`) || relative === ".." || path.isAbsolute(relative)) {
     res.writeHead(403);
-    return res.end("Forbidden");
+    return res.end("禁止访问");
   }
   fs.realpath(filePath, (err, realPath) => {
     if (err) {
       res.writeHead(404, { "Content-Type": "text/plain" });
-      return res.end("Not found");
+      return res.end("未找到");
     }
     const realRelative = path.relative(publicRealDir, realPath);
     if (realRelative.startsWith(`..${path.sep}`) || realRelative === ".." || path.isAbsolute(realRelative)) {
       res.writeHead(403);
-      return res.end("Forbidden");
+      return res.end("禁止访问");
     }
     fs.readFile(realPath, (readError, data) => {
       if (readError) {
         res.writeHead(404, { "Content-Type": "text/plain" });
-        return res.end("Not found");
+        return res.end("未找到");
       }
       res.writeHead(200, {
         "Content-Type":
@@ -647,12 +647,12 @@ function serveThemeFile(res, filename) {
   const filePath = path.join(THEMES_DIR, filename);
   if (!filePath.startsWith(THEMES_DIR)) {
     res.writeHead(403);
-    return res.end("Forbidden");
+    return res.end("禁止访问");
   }
   fs.readFile(filePath, "utf8", (err, data) => {
     if (err) {
       res.writeHead(404, { "Content-Type": "text/plain" });
-      return res.end("Not found");
+      return res.end("未找到");
     }
     res.writeHead(200, {
       "Content-Type": "text/javascript; charset=utf-8",
@@ -769,12 +769,12 @@ async function handleApi(req, res, url) {
   if (pathname === "/api/connections/test" && method === "POST") {
     const body = await readJsonBody(req);
     const saved = body.id ? connections.getClientConfig(body.id) : null;
-    if (body.id && !saved) return sendJson(res, 404, { error: "Connection not found." });
+    if (body.id && !saved) return sendJson(res, 404, { error: "未找到连接。" });
     if (saved && body.apiUrl && !Object.hasOwn(body, "apiToken")) {
       let candidate;
       try { candidate = new URL(body.apiUrl).href.replace(/\/+$/, ""); } catch {}
       if (candidate !== saved.baseUrl)
-        return sendJson(res, 400, { error: "Enter the token again to test a different URL." });
+        return sendJson(res, 400, { error: "测试其他地址时请重新输入令牌。" });
     }
     const result = await testConnection({
       apiUrl: body.apiUrl ?? saved?.baseUrl,
@@ -786,20 +786,20 @@ async function handleApi(req, res, url) {
   if (pathname.startsWith("/api/connections/") && pathname.endsWith("/export") && method === "POST") {
     const id = decodeURIComponent(pathname.slice("/api/connections/".length, -"/export".length));
     if (!id || id.includes("/") || !connections.get(id))
-      return sendJson(res, 404, { error: "Connection not found." });
+      return sendJson(res, 404, { error: "未找到连接。" });
     try {
       const filename = exportLegacyDatabase(db, dataDir, id);
       return sendJson(res, 201, { filename });
     } catch (error) {
       log("error", "Could not export the single-server database.");
-      return sendJson(res, 500, { error: error.message === "The database contains unsupported historical columns."
-        ? error.message : "Could not export the single-server database. Check the data directory and database." });
+      return sendJson(res, 500, { error: error.message === "数据库包含不支持的历史字段。"
+        ? error.message : "无法导出单服务器数据库。请检查数据目录和数据库。" });
     }
   }
 
   if (pathname.startsWith("/api/connections/")) {
     const id = decodeURIComponent(pathname.slice("/api/connections/".length));
-    if (!id || id.includes("/")) return sendJson(res, 404, { error: "Connection not found." });
+    if (!id || id.includes("/")) return sendJson(res, 404, { error: "未找到连接。" });
     if (method === "PATCH") {
       const body = await readJsonBody(req);
       const result = await changeConnections(async () => {
@@ -818,7 +818,7 @@ async function handleApi(req, res, url) {
         }
         return updated;
       });
-      return result ? sendJson(res, 200, result) : sendJson(res, 404, { error: "Connection not found." });
+      return result ? sendJson(res, 200, result) : sendJson(res, 404, { error: "未找到连接。" });
     }
     if (method === "DELETE") {
       const removed = await changeConnections(async () => {
@@ -826,7 +826,7 @@ async function handleApi(req, res, url) {
         await replaceRuntime(id);
         return true;
       });
-      return removed ? sendJson(res, 200, { ok: true }) : sendJson(res, 404, { error: "Connection not found." });
+      return removed ? sendJson(res, 200, { ok: true }) : sendJson(res, 404, { error: "未找到连接。" });
     }
   }
 
@@ -840,10 +840,10 @@ async function handleApi(req, res, url) {
     return multiHub.addClient(req, res, snapshot, connectionList());
   }
 
-  if (!serverId) return sendJson(res, 400, { error: "Select a server first." });
+  if (!serverId) return sendJson(res, 400, { error: "请先选择服务器。" });
   if (!runtime && method === "GET" && searchParams.get("history") === "1") {
     const archived = connections.list({ includeDeleted: true }).find((item) => item.id === serverId);
-    if (!archived) return sendJson(res, 404, { error: "Server not found." });
+    if (!archived) return sendJson(res, 404, { error: "未找到服务器。" });
     const historicalStore = new Store({ db, serverId, readOnly: true });
     try {
       if (pathname === "/api/summary") {
@@ -879,12 +879,12 @@ async function handleApi(req, res, url) {
         history.booted = true;
         return sendJson(res, 200, JSON.parse(history.payload({ days }).json.toString("utf8")));
       }
-      return sendJson(res, 404, { error: "Historical endpoint not found." });
+      return sendJson(res, 404, { error: "未找到历史数据接口。" });
     } finally {
       historicalStore.close();
     }
   }
-  if (!runtime) return sendJson(res, 404, { error: "Server is disabled or not found." });
+  if (!runtime) return sendJson(res, 404, { error: "服务器已停用或不存在。" });
   const { client, store, activity, scheduler, pendingLoginCodes, hub, backend, currentState, describeSchedule, describeRemoteSchedule } = runtime;
   const forward = (response, verb, apiPath, body) => forwardRequest(runtime, response, verb, apiPath, body);
 
@@ -1029,7 +1029,7 @@ async function handleApi(req, res, url) {
         if (backend.remoteScheduleSupported !== true) {
           return sendJson(res, 409, {
             error:
-              "The bot's Control API does not support remote scheduling. Upgrade the bot image and set API_ALLOW_SCHEDULE_WRITE=true, or use the dashboard's own scheduler instead.",
+              "机器人的 Control API 不支持远程定时。请升级机器人镜像并设置 API_ALLOW_SCHEDULE_WRITE=true，或改用仪表板自带的定时器。",
           });
         }
         try {
@@ -1046,7 +1046,7 @@ async function handleApi(req, res, url) {
           const payload = runtime.scrub(
             e.body && typeof e.body === "object"
               ? e.body
-              : { error: e.message || "Control API unreachable" },
+              : { error: e.message || "无法连接控制 API" },
           );
           return sendJson(res, status, payload);
         }
@@ -1076,7 +1076,7 @@ async function handleApi(req, res, url) {
       description: valid ? describeCron(expr) : null,
       error: valid
         ? null
-        : "Needs 5 fields: minute hour day-of-month month day-of-week.",
+        : "需要 5 个字段：分 时 日 月 周。",
     });
   }
 
@@ -1109,10 +1109,10 @@ async function handleApi(req, res, url) {
       .split("/")
       .filter(Boolean)
       .map(decodeURIComponent);
-    if (parts.length !== 2) return sendJson(res, 404, { error: "Not found" });
+    if (parts.length !== 2) return sendJson(res, 404, { error: "未找到" });
     const [name, file] = parts;
     if (!/^error-[A-Za-z0-9._:-]+$/.test(name) || !DIAG_FILES.has(file)) {
-      return sendJson(res, 400, { error: "Invalid diagnostics path" });
+      return sendJson(res, 400, { error: "诊断路径无效" });
     }
     try {
       const upstream = await client.stream(
@@ -1124,14 +1124,14 @@ async function handleApi(req, res, url) {
         size += chunk.length;
         if (size > 10_000_000) {
           upstream.destroy();
-          return sendJson(res, 502, { error: "Diagnostic file exceeds the size limit." });
+          return sendJson(res, 502, { error: "诊断文件超出大小限制。" });
         }
         chunks.push(chunk);
       }
       const content = Buffer.concat(chunks);
       if (file === "screenshot.png") {
         if (runtime.scrub.containsBytes(content))
-          return sendJson(res, 502, { error: "Diagnostic screenshot contains a credential and cannot be displayed." });
+          return sendJson(res, 502, { error: "诊断截图包含凭据，无法显示。" });
         res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
         return res.end(content);
       }
@@ -1139,7 +1139,7 @@ async function handleApi(req, res, url) {
       try {
         text = new TextDecoder("utf-8", { fatal: true }).decode(content);
       } catch {
-        return sendJson(res, 502, { error: "Diagnostic file is not valid UTF-8." });
+        return sendJson(res, 502, { error: "诊断文件不是有效的 UTF-8。" });
       }
       const sanitized = runtime.scrub(text);
       res.writeHead(200, {
@@ -1160,7 +1160,7 @@ async function handleApi(req, res, url) {
 
   if (pathname.startsWith("/api/sessions/") && method === "DELETE") {
     const email = pathname.slice("/api/sessions/".length);
-    if (!email) return sendJson(res, 400, { error: "Missing account email" });
+    if (!email) return sendJson(res, 400, { error: "缺少账号邮箱" });
     return forward(res, "DELETE", `/sessions/${email}`);
   }
 
@@ -1170,7 +1170,7 @@ async function handleApi(req, res, url) {
     const email = decodeURIComponent(
       pathname.slice("/api/dashboard-accounts/".length),
     );
-    if (!email) return sendJson(res, 400, { error: "Missing account email" });
+    if (!email) return sendJson(res, 400, { error: "缺少账号邮箱" });
     // Refuse while the account is part of an active run: the dashboard UI
     // disables Remove in that case, but a run can start between render and
     // click. The accounts view shows a 409 as a warning toast.
@@ -1183,7 +1183,7 @@ async function handleApi(req, res, url) {
         (state.bot?.run?.accounts || []).some((a) => same(a?.email) && a.success == null))
     ) {
       return sendJson(res, 409, {
-        error: "This account is part of a run in progress. Wait for it to finish or stop the run, then remove it.",
+        error: "该账号正在参与进行中的运行。请等待其结束或停止运行后再移除。",
       });
     }
     try {
@@ -1199,13 +1199,13 @@ async function handleApi(req, res, url) {
   if (pathname.startsWith("/api/control/") && method === "POST") {
     const action = pathname.slice("/api/control/".length);
     if (!["start", "stop", "restart", "shutdown"].includes(action)) {
-      return sendJson(res, 404, { error: "Unknown control action" });
+      return sendJson(res, 404, { error: "未知的控制操作" });
     }
     const body = await readJsonBody(req);
     return forward(res, "POST", `/${action}`, body);
   }
 
-  return sendJson(res, 404, { error: "Not found", path: pathname });
+  return sendJson(res, 404, { error: "未找到", path: pathname });
 }
 
 const server = http.createServer((req, res) => {
@@ -1224,17 +1224,17 @@ const server = http.createServer((req, res) => {
       const origin = req.headers.origin;
       if (origin && (() => {
         try { return new URL(origin).host !== req.headers.host; } catch { return true; }
-      })()) return sendJson(res, 403, { error: "Cross-origin requests are not allowed." });
+      })()) return sendJson(res, 403, { error: "不允许跨域请求。" });
       if (["POST", "PUT", "PATCH"].includes(req.method) &&
           !/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] || ""))
-        return sendJson(res, 415, { error: "Content-Type must be application/json." });
+        return sendJson(res, 415, { error: "Content-Type 必须为 application/json。" });
     }
     return handleApi(req, res, url).catch((e) => {
       if (e.code === "BAD_REQUEST") {
         if (!res.headersSent) sendJson(res, 400, { error: e.message });
       } else {
         log("error", "Request failed.");
-        if (!res.headersSent) sendJson(res, 500, { error: "Request failed." });
+        if (!res.headersSent) sendJson(res, 500, { error: "请求失败。" });
       }
       if (res.headersSent && !res.writableEnded) res.destroy();
     });

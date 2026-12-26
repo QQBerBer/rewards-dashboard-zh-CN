@@ -43,11 +43,12 @@ export function fmtDateTime(iso) {
   if (!iso) return DASH;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return DASH;
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString("zh-CN", {
     month: "short",
     day: "numeric",
-    hour: "numeric",
+    hour: "2-digit",
     minute: "2-digit",
+    hour12: false,
   });
 }
 
@@ -55,20 +56,16 @@ export function fmtTime(iso) {
   if (!iso) return DASH;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return DASH;
-  const parts = new Intl.DateTimeFormat("en-US", {
+  return d.toLocaleString("zh-CN", {
     timeZone: timeZone || undefined,
     year: "numeric",
-    month: "short",
+    month: "numeric",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
     second: "2-digit",
-    hour12: true,
-  }).formatToParts(d);
-  const get = (type) => parts.find((part) => part.type === type)?.value || "";
-  const date = `${get("month")} ${get("day")}, ${get("year")}`;
-  const clock = `${get("hour")}:${get("minute")}:${get("second")} ${get("dayPeriod").toLowerCase()}`;
-  return `${date} ${clock}`;
+    hour12: false,
+  });
 }
 
 export function fmtRelative(iso) {
@@ -76,11 +73,11 @@ export function fmtRelative(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return DASH;
   const mins = Math.round((Date.now() - d.getTime()) / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return "刚刚";
+  if (mins < 60) return `${mins} 分钟前`;
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.round(hours / 24)}d ago`;
+  if (hours < 24) return `${hours} 小时前`;
+  return `${Math.round(hours / 24)} 天前`;
 }
 
 // Like fmtRelative, but keeps the smaller unit so long-running items read
@@ -91,29 +88,29 @@ export function fmtRelativeDetailed(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return DASH;
   const mins = Math.max(0, Math.floor((Date.now() - d.getTime()) / 60000));
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return "刚刚";
+  if (mins < 60) return `${mins} 分钟前`;
   const hours = Math.floor(mins / 60);
   const remMins = mins % 60;
-  if (hours < 24) return remMins ? `${hours}h ${remMins}m ago` : `${hours}h ago`;
+  if (hours < 24) return remMins ? `${hours} 小时 ${remMins} 分钟前` : `${hours} 小时前`;
   const days = Math.floor(hours / 24);
   const remHours = hours % 24;
-  return remHours ? `${days}d ${remHours}h ago` : `${days}d ago`;
+  return remHours ? `${days} 天 ${remHours} 小时前` : `${days} 天前`;
 }
 
 export function fmtDuration(sec) {
   if (sec == null || Number.isNaN(sec)) return DASH;
-  if (sec < 60) return `${Math.round(sec)}s`;
+  if (sec < 60) return `${Math.round(sec)} 秒`;
   const m = Math.floor(sec / 60);
   const s = Math.round(sec % 60);
-  if (m < 60) return s ? `${m}m ${s}s` : `${m}m`;
+  if (m < 60) return s ? `${m} 分 ${s} 秒` : `${m} 分`;
   const h = Math.floor(m / 60);
-  return `${h}h ${m % 60}m`;
+  return `${h} 小时 ${m % 60} 分`;
 }
 
 export function fmtUptime(sec) {
   if (sec == null) return DASH;
-  if (sec < 60) return `${Math.round(sec)}s`;
+  if (sec < 60) return `${Math.round(sec)} 秒`;
   return fmtDuration(sec);
 }
 
@@ -137,10 +134,10 @@ export function runEstimateLabel(status, now = Date.now()) {
   const durations = Array.isArray(estimate?.durations)
     ? estimate.durations.filter((n) => Number.isFinite(n) && n > 0)
     : [];
-  if (!Number.isFinite(started) || started > now || durations.length < 3) return "ETA unavailable";
+  if (!Number.isFinite(started) || started > now || durations.length < 3) return "无法估算剩余时间";
   const elapsed = (now - started) / 1000;
   const remaining = durations.filter((n) => n > elapsed).sort((a, b) => a - b);
-  if (!remaining.length) return "Taking longer than usual";
+  if (!remaining.length) return "比平时耗时更久";
   const mid = Math.floor(remaining.length / 2);
   const median = remaining.length % 2 ? remaining[mid] : (remaining[mid - 1] + remaining[mid]) / 2;
   const delay = status.pendingDelay;
@@ -148,7 +145,7 @@ export function runEstimateLabel(status, now = Date.now()) {
     ? Math.max(0, delay.seconds - (now - Date.parse(delay.sinceTs)) / 1000)
     : 0;
   const minutes = Math.max(1, Math.ceil(Math.max(median - elapsed, delayRemaining) / 60));
-  return `Est. ~${fmtDuration(minutes * 60)} left`;
+  return `预计剩余约 ${fmtDuration(minutes * 60)}`;
 }
 
 // day bucket
@@ -184,7 +181,7 @@ export function isoWeekStartKey(year, month, day) {
 
 export function localDateLabel(key, options) {
   const [y, m, d] = key.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, options);
+  return new Date(y, m - 1, d).toLocaleDateString("zh-CN", options);
 }
 
 // Buckets history rows by day, using the TRUE point movement detected
@@ -360,22 +357,22 @@ export function debounce(fn, ms = 250) {
 }
 
 const PILLS = {
-  full: ["pill-success", "Complete"],
-  success: ["pill-success", "Success"],
-  partial: ["pill-warn", "Partial"],
-  skipped: ["pill-idle", "Skipped"],
-  done: ["pill-success", "Done"],
-  error: ["pill-error", "Error"],
-  crashed: ["pill-error", "Crashed"],
-  interrupted: ["pill-warn", "Interrupted"],
-  stopped: ["pill-warn", "Stopped"],
-  stalled: ["pill-warn", "Stalled"],
-  running: ["pill-running", "Running"],
-  starting: ["pill-running", "Starting"],
-  stopping: ["pill-warn", "Stopping"],
-  pending: ["pill-pending", "Pending"],
-  sleeping: ["pill-pending", "Sleeping"],
-  idle: ["pill-idle", "Idle"],
+  full: ["pill-success", "完成"],
+  success: ["pill-success", "成功"],
+  partial: ["pill-warn", "部分完成"],
+  skipped: ["pill-idle", "已跳过"],
+  done: ["pill-success", "完成"],
+  error: ["pill-error", "错误"],
+  crashed: ["pill-error", "崩溃"],
+  interrupted: ["pill-warn", "已中断"],
+  stopped: ["pill-warn", "已停止"],
+  stalled: ["pill-warn", "已停滞"],
+  running: ["pill-running", "运行中"],
+  starting: ["pill-running", "启动中"],
+  stopping: ["pill-warn", "停止中"],
+  pending: ["pill-pending", "等待中"],
+  sleeping: ["pill-pending", "休眠中"],
+  idle: ["pill-idle", "空闲"],
 };
 
 const STATUS_ALIASES = {

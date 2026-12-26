@@ -88,7 +88,7 @@ function apply() {
   applying = false;
   const btn = document.getElementById("emailToggle");
   if (btn) {
-    const text = hidden ? "Show email addresses" : "Hide email addresses";
+    const text = hidden ? "显示邮箱地址" : "隐藏邮箱地址";
     btn.setAttribute("aria-pressed", String(hidden));
     btn.setAttribute("aria-label", text);
     btn.title = text;

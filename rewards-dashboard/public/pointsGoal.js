@@ -87,6 +87,6 @@ export function goalAction(raw, current) {
 }
 
 export function goalButtonLabel(raw, current) {
-  if (current == null) return "Set goal";
-  return goalAction(raw, current).type === "clear" ? "Clear goal" : "Update goal";
+  if (current == null) return "设置目标";
+  return goalAction(raw, current).type === "clear" ? "清除目标" : "更新目标";
 }

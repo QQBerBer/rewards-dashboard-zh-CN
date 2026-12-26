@@ -114,11 +114,8 @@ function nextRun(expr, from = new Date()) {
   return null;
 }
 
-function to12h(hour, minute) {
-  const h = ((hour % 12) + 12) % 12 || 12;
-  const period = hour < 12 ? "AM" : "PM";
-  const mm = String(minute).padStart(2, "0");
-  return `${h}:${mm} ${period}`;
+function to24h(hour, minute) {
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
 function parseField(field) {
@@ -144,16 +141,16 @@ function parseField(field) {
 
 function describeWeekdays(field) {
   if (field.any) return null;
-  if (field.every) return `every ${field.every} day(s) of the week`;
+  if (field.every) return `每周每 ${field.every} 天`;
   const names = field.values.map((d) => DAY_NAMES[d % 7]);
   const isWeekdays =
     field.values.length === 5 &&
     [1, 2, 3, 4, 5].every((d) => field.values.includes(d));
   const isWeekend =
     field.values.length === 2 && [0, 6].every((d) => field.values.includes(d));
-  if (isWeekdays) return "weekdays";
-  if (isWeekend) return "weekends";
-  return names.join(", ");
+  if (isWeekdays) return "工作日";
+  if (isWeekend) return "周末";
+  return names.join("、");
 }
 
 function describeCron(expr) {
@@ -171,22 +168,20 @@ function describeCron(expr) {
 
   // Every N minutes, e.g. "*/15 * * * *"
   if (minute.every && hour.any) {
-    return `Every ${minute.every} minute${minute.every === 1 ? "" : "s"}`;
+    return `每 ${minute.every} 分钟`;
   }
 
   // Every N hours, e.g. "0 */6 * * *"
   if (hour.every && minute.values?.length === 1 && minute.values[0] === 0) {
-    return `Every ${hour.every} hour${hour.every === 1 ? "" : "s"}`;
+    return `每 ${hour.every} 小时`;
   }
 
   // Fixed minute, one or more fixed hours — the common case.
   if (minute.values?.length === 1 && hour.values && !hour.every) {
-    const times = hour.values.map((h) => to12h(h, minute.values[0]));
+    const times = hour.values.map((h) => to24h(h, minute.values[0]));
     const dayPart = describeWeekdays(dow);
     const timesText = times.length === 1 ? times[0] : joinWithAnd(times);
-    return dayPart
-      ? `${capitalize(dayPart)} at ${timesText}`
-      : `Daily at ${timesText}`;
+    return dayPart ? `${dayPart} ${timesText}` : `每天 ${timesText}`;
   }
 
   return expr; // anything else: don't guess, show the raw expression
@@ -194,8 +189,8 @@ function describeCron(expr) {
 
 function joinWithAnd(items) {
   if (items.length <= 1) return items.join("");
-  if (items.length === 2) return `${items[0]} and ${items[1]}`;
-  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+  if (items.length === 2) return `${items[0]} 和 ${items[1]}`;
+  return `${items.slice(0, -1).join("、")} 和 ${items[items.length - 1]}`;
 }
 
 function capitalize(s) {

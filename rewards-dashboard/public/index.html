@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,14 +9,14 @@
     <link rel="icon" href="/icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/icon.png">
     <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <title>Microsoft Rewards Dashboard</title>
+    <title>Microsoft Rewards 控制面板</title>
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to main content</a>
+    <a class="skip-link" href="#main">跳到主要内容</a>
 
     <header class="topbar">
-      <h1>🏅 Rewards Dashboard</h1>
+      <h1>🏅 Rewards 控制面板</h1>
       <div class="topbar-right">
         <p
           id="statusBadge"
@@ -27,15 +27,15 @@
           <span class="dot" aria-hidden="true"></span>
           <i class="ph ph-plugs-connected status-icon status-icon-connected" aria-hidden="true"></i>
           <i class="ph ph-plugs status-icon status-icon-disconnected" aria-hidden="true"></i>
-          <span id="statusText">Connecting&hellip;</span>
+          <span id="statusText">连接中…</span>
         </p>
         <div class="controls-group">
           <button
             type="button"
             id="modeToggle"
             class="icon-btn"
-            aria-label="Switch to dark mode"
-            title="Switch to dark mode"
+            aria-label="切换到深色模式"
+            title="切换到深色模式"
           >
             <i id="modeIcon" class="ph ph-moon" aria-hidden="true"></i>
           </button>
@@ -49,13 +49,13 @@
               <span id="themeSelectLabel"></span>
               <span class="theme-select-caret" aria-hidden="true">&#9662;</span>
             </button>
-            <div id="themeMenu" class="theme-menu" role="listbox" aria-label="Theme" hidden></div>
+            <div id="themeMenu" class="theme-menu" role="listbox" aria-label="主题" hidden></div>
           </div>
         </div>
       </div>
     </header>
 
-    <nav class="tabbar" aria-label="Dashboard sections">
+    <nav class="tabbar" aria-label="控制面板分区">
       <div class="tabbar-inner" id="tabBar" role="tablist"></div>
     </nav>
 
@@ -64,18 +64,18 @@
     <div class="control-strip">
       <div class="ctl-state">
         <label class="field field--inline multi-server-only">
-          <span>Server</span>
-          <select id="serverSelect" class="input" aria-label="Target server"></select>
+          <span>服务器</span>
+          <select id="serverSelect" class="input" aria-label="目标服务器"></select>
         </label>
-        <span id="ctlPill" class="pill pill-idle">Idle</span>
+        <span id="ctlPill" class="pill pill-idle">空闲</span>
         <span id="ctlDetail" class="ctl-detail">&ndash;</span>
       </div>
       <div class="ctl-actions">
         <button type="button" id="btnStart" class="btn btn-primary">
-          Start run
+          开始运行
         </button>
-        <button type="button" id="btnStop" class="btn">Stop</button>
-        <button type="button" id="btnRestart" class="btn">Restart</button>
+        <button type="button" id="btnStop" class="btn">停止</button>
+        <button type="button" id="btnRestart" class="btn">重启</button>
         <div class="ctl-more">
           <button
             type="button"
@@ -83,8 +83,8 @@
             class="btn btn-icon"
             aria-haspopup="true"
             aria-expanded="false"
-            aria-label="More actions"
-            title="More actions"
+            aria-label="更多操作"
+            title="更多操作"
           >
             &#8942;
           </button>
@@ -94,10 +94,10 @@
               id="btnForceStop"
               class="ctl-menu-item danger"
             >
-              Force stop (SIGKILL)
+              强制停止（SIGKILL）
             </button>
             <button type="button" id="btnShutdown" class="ctl-menu-item danger">
-              Shut down control API
+              关闭控制 API
             </button>
           </div>
         </div>
@@ -111,7 +111,7 @@
         hidden
         aria-labelledby="login-codes-heading"
       >
-        <h2 id="login-codes-heading">&#128273; Login approval needed</h2>
+        <h2 id="login-codes-heading">&#128273; 需要登录批准</h2>
         <div id="loginCodesList" class="login-codes-list"></div>
       </section>
       <div
@@ -130,11 +130,11 @@
         <span class="foot-separator">•</span>
         <span id="footerScriptVersion"></span>
         <span class="foot-separator">•</span>
-        <span id="footerStatus">Connecting…</span>
+        <span id="footerStatus">连接中…</span>
         </div>
         <span class="foot-email">
-          <span class="foot-email-label">Show/Hide Email Addresses</span>
-          <button type="button" id="emailToggle" class="icon-btn" aria-pressed="false" aria-label="Hide email addresses" title="Hide email addresses">
+          <span class="foot-email-label">显示/隐藏邮箱地址</span>
+          <button type="button" id="emailToggle" class="icon-btn" aria-pressed="false" aria-label="隐藏邮箱地址" title="隐藏邮箱地址">
             <i class="ph ph-eye" aria-hidden="true"></i>
           </button>
         </span>

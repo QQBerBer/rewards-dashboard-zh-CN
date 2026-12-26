@@ -88,7 +88,7 @@ export function createThemeSelector(trigger, label, menu, themes, onSelect) {
     update(theme, mode) {
       selectedIndex = themes.findIndex((item) => item.id === theme.id);
       label.textContent = theme.name;
-      trigger.setAttribute("aria-label", `Theme: ${theme.name}`);
+      trigger.setAttribute("aria-label", `主题：${theme.name}`);
       setPreview(triggerPreview, theme.palettes[mode]);
       options.forEach(({ option, preview }, index) => {
         option.setAttribute("aria-selected", String(index === selectedIndex));

@@ -27,7 +27,7 @@ function initVersion() {
   const version = window.APP_VERSION || "Development";
 
   if (els.footerVersion) {
-    els.footerVersion.textContent = `Microsoft Rewards Dashboard:${version}`;
+    els.footerVersion.textContent = `Microsoft Rewards 控制面板：${version === "Development" ? "开发版" : version}`;
   }
 }
 
@@ -110,7 +110,7 @@ function setMode(mode, persist) {
   els.modeIcon.classList.toggle("ph-sun", mode === "dark");
   els.modeIcon.classList.toggle("ph-moon", mode !== "dark");
   const label =
-    mode === "dark" ? "Switch to light mode" : "Switch to dark mode";
+    mode === "dark" ? "切换到浅色模式" : "切换到深色模式";
   els.modeToggle.setAttribute("aria-label", label);
   els.modeToggle.title = label;
   if (persist) setStoredMode(mode);
@@ -266,7 +266,7 @@ function connectStream() {
   es.addEventListener("reset", (e) => {
     const { serverId } = JSON.parse(e.data);
     for (const v of VIEWS) v.onReset?.(serverId, ctx);
-    if (serverId === selectedServer()) U.toast("Control API restarted — reconnected.", "warn");
+    if (serverId === selectedServer()) U.toast("控制 API 已重启 — 已重新连接。", "warn");
   });
 
   es.addEventListener("connections", (e) => {
@@ -322,25 +322,25 @@ function renderStatusBadge() {
   if (!selectedServer() && state.streamOpen) {
     badge.classList.add("status-unknown");
     els.statusText.textContent = state.configuredCount === 0
-      ? "Add a server in Connections"
+      ? "请在“连接”页添加服务器"
       : state.configuredCount === 1 && state.servers.length === 0
-        ? "Enable the server in Connections"
-        : "Select a server for controls";
+        ? "请在“连接”页启用服务器"
+        : "选择要操作的服务器";
   } else if (!state.streamOpen && !s) {
     badge.classList.add("status-down");
-    els.statusText.textContent = "Dashboard server unreachable";
+    els.statusText.textContent = "无法连接控制面板服务";
   } else if (!s) {
     badge.classList.add("status-unknown");
-    els.statusText.textContent = "Connecting\u2026";
+    els.statusText.textContent = "连接中\u2026";
   } else if (!s.reachable) {
     badge.classList.add("status-down");
-    els.statusText.textContent = "Bot backend offline";
+    els.statusText.textContent = "机器人后台离线";
   } else if (s.authOk === false) {
     badge.classList.add("status-warn");
-    els.statusText.textContent = "Control API token rejected";
+    els.statusText.textContent = "控制 API 令牌被拒绝";
   } else {
     badge.classList.add("status-live");
-    els.statusText.textContent = "Connected";
+    els.statusText.textContent = "已连接";
   }
   badge.title = s?.lastError || els.statusText.textContent;
 }
@@ -353,23 +353,23 @@ function renderFooter() {
   const outcome = s?.botOutcome;
 
   footerStatus.textContent = !s
-    ? "Connecting…"
+    ? "连接中…"
     : !s.reachable
-      ? "Disconnected"
+      ? "未连接"
       : outcome === "error"
-        ? "Error"
+        ? "出错"
         : outcome === "interrupted"
-          ? "Interrupted"
+          ? "已中断"
           : outcome === "stopped"
-            ? "Stopped"
+            ? "已停止"
             : outcome === "success"
-              ? "Success"
+              ? "成功"
               : s.botRunning
-                ? "Running"
-                : "Connected";
+                ? "运行中"
+                : "已连接";
 
   footerScriptVersion.textContent =
-    `Microsoft Rewards Script:${s?.version || "\u2013"}`;
+    `Microsoft Rewards 脚本：${s?.version || "\u2013"}`;
 }
 
 function renderControlStrip() {
@@ -395,32 +395,32 @@ function renderControlStrip() {
   const run = bot?.run;
   const bits = [];
   if (sleepSec != null) {
-    bits.push(`run starts in ${U.fmtDuration(sleepSec)}`);
+    bits.push(`${U.fmtDuration(sleepSec)} 后开始运行`);
   } else if (running) {
-    if (bot?.pid) bits.push(`pid ${bot.pid}`);
-    if (bot?.startedAt) bits.push(`started ${U.fmtRelativeDetailed(bot.startedAt)}`);
+    if (bot?.pid) bits.push(`PID ${bot.pid}`);
+    if (bot?.startedAt) bits.push(`启动于 ${U.fmtRelativeDetailed(bot.startedAt)}`);
     if (run?.accountsTotal)
-      bits.push(`${run.accountsSeen || 0}/${run.accountsTotal} accounts`);
-    if (run?.collected != null) bits.push(`${U.fmtSigned(run.collected)} pts`);
+      bits.push(`${run.accountsSeen || 0}/${run.accountsTotal} 个账号`);
+    if (run?.collected != null) bits.push(`${U.fmtSigned(run.collected)} 积分`);
     const estimate = U.runEstimateLabel(s);
     if (estimate) bits.push(estimate);
   } else if (outcome) {
     const processed = run?.accountsSeen || run?.totals?.accountsProcessed || run?.accountsTotal;
-    if (processed) bits.push(`${processed} accounts processed`);
+    if (processed) bits.push(`已处理 ${processed} 个账号`);
     if (run?.collected != null && run.collected !== 0)
-      bits.push(`${U.fmtSigned(run.collected)} pts earned`);
+      bits.push(`已获得 ${U.fmtSigned(run.collected)} 积分`);
   }
   if (!running && s?.schedule?.enabled && s.schedule.nextRunAt) {
-    bits.push(`next run ${U.fmtDateTime(s.schedule.nextRunAt)}`);
+    bits.push(`下次运行 ${U.fmtDateTime(s.schedule.nextRunAt)}`);
   }
   if (!running && !bits.length && bot?.lastExit) {
     bits.push(
-      `last exit: code ${bot.lastExit.code ?? "n/a"}${bot.lastExit.signal ? ` / ${bot.lastExit.signal}` : ""}`,
+      `上次退出：代码 ${bot.lastExit.code ?? "无"}${bot.lastExit.signal ? ` / ${bot.lastExit.signal}` : ""}`,
     );
   }
   U.renderTicker(
     els.ctlDetail,
-    bits.join(" \u00b7 ") || (usable ? "Ready" : "Control API unavailable"),
+    bits.join(" \u00b7 ") || (usable ? "就绪" : "控制 API 不可用"),
   );
 
   els.btnStart.disabled = !usable || running;
@@ -433,13 +433,13 @@ function renderControlStrip() {
 async function control(action, body, { confirm: confirmMsg, success } = {}) {
   const name = els.serverSelect.selectedOptions[0]?.textContent || "";
   if (!selectedServer()) {
-    U.toast("Select a server first.", "warn");
+    U.toast("请先选择服务器。", "warn");
     return;
   }
-  if (confirmMsg && !window.confirm(`${confirmMsg}\n\nServer: ${name}`)) return;
+  if (confirmMsg && !window.confirm(`${confirmMsg}\n\n服务器：${name}`)) return;
   try {
     await api.control(action, body || {});
-    U.toast(success || `${action} sent.`, "success");
+    U.toast(success || `已发送 ${action}。`, "success");
   } catch (e) {
     U.toast(e.message, e.status === 409 ? "warn" : "error");
   }
@@ -447,18 +447,18 @@ async function control(action, body, { confirm: confirmMsg, success } = {}) {
 
 function initControls() {
   els.btnStart.addEventListener("click", () =>
-    control("start", {}, { success: "Run started." }),
+    control("start", {}, { success: "已启动运行。" }),
   );
   els.btnStop.addEventListener("click", () =>
-    control("stop", { force: false }, { success: "Stop signal sent." }),
+    control("stop", { force: false }, { success: "已发送停止信号。" }),
   );
   els.btnRestart.addEventListener("click", () =>
     control(
       "restart",
       {},
       {
-        confirm: "Restart the bot? A run in progress will be stopped first.",
-        success: "Restarting\u2026",
+        confirm: "重启机器人？正在进行的运行会先被停止。",
+        success: "正在重启\u2026",
       },
     ),
   );
@@ -468,8 +468,8 @@ function initControls() {
       "stop",
       { force: true },
       {
-        confirm: "Force-kill the run (SIGKILL)? It gets no chance to clean up.",
-        success: "Force stop sent.",
+        confirm: "强制终止运行（SIGKILL）？将没有机会清理。",
+        success: "已发送强制停止。",
       },
     );
   });
@@ -480,8 +480,8 @@ function initControls() {
       {},
       {
         confirm:
-          "Shut the control API down? The dashboard will go offline until you start it again on the bot host.",
-        success: "Shutdown sent.",
+          "关闭控制 API？在机器人主机上重新启动之前，控制面板将处于离线状态。",
+        success: "已发送关闭指令。",
       },
     );
   });
@@ -516,7 +516,7 @@ function setCodes(serverId, codes) {
     els.loginCodesAnnounce.textContent = fresh
       .map(
         (c) =>
-          `Login approval needed on ${c.serverName} for ${c.userName}: select number ${c.number}. Expires in 60 seconds.`,
+          `${c.serverName} 上的 ${c.userName} 需要登录批准：请选择数字 ${c.number}。60 秒内有效。`,
       )
       .join(" ");
   }
@@ -541,7 +541,7 @@ function renderCodes() {
                     <div class="login-code-info">
                         <span class="login-code-name">${U.escapeHtml(c.userName)}</span>
                         <span class="login-code-name multi-server-only">${U.escapeHtml(c.serverName)}</span>
-                        <span class="login-code-countdown ${secsLeft <= 15 ? "urgent" : ""}">Expires in ${secsLeft}s</span>
+                        <span class="login-code-countdown ${secsLeft <= 15 ? "urgent" : ""}">${secsLeft} 秒后过期</span>
                     </div>
                 </div>`;
     })
@@ -570,7 +570,7 @@ function renderServerSelect(list) {
 }
 
 function renderServerTarget() {
-  const options = '<option value="">All servers</option>' +
+  const options = '<option value="">全部服务器</option>' +
     state.servers.map((item) => `<option value="${U.escapeAttr(item.id)}">${U.escapeHtml(item.name)}</option>`).join("");
   els.serverSelect.innerHTML = options;
   els.serverSelect.value = selectedServer();

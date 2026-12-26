@@ -322,16 +322,16 @@ async function testConnection({ apiUrl, apiToken = "" }, { timeoutMs = 10000 } =
       !status || typeof status !== "object" || Array.isArray(status) ||
       typeof status.state !== "string"
     ) {
-      return { ok: false, kind: "unexpected", message: "Unexpected Control API response." };
+      return { ok: false, kind: "unexpected", message: "Control API 返回了意外的响应。" };
     }
-    return { ok: true, kind: "connected", message: "Connected and authenticated." };
+    return { ok: true, kind: "connected", message: "已连接并通过认证。" };
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     if (error.statusCode === 401 || error.statusCode === 403)
-      return { ok: false, kind: "authentication", message: "Control API authentication was rejected." };
+      return { ok: false, kind: "authentication", message: "Control API 认证被拒绝。" };
     if (error.statusCode != null)
-      return { ok: false, kind: "api", message: `Control API returned HTTP ${error.statusCode}.` };
-    return { ok: false, kind: "unreachable", message: "Control API is unreachable or timed out." };
+      return { ok: false, kind: "api", message: `Control API 返回了 HTTP ${error.statusCode}。` };
+    return { ok: false, kind: "unreachable", message: "无法连接 Control API 或请求超时。" };
   }
 }
 

@@ -43,7 +43,7 @@ class ControlApiClient {
       try {
         target = this._target(pathAndQuery);
       } catch (e) {
-        return reject(new ApiError(`Bad Control API URL: ${this.redact(e.message)}`));
+        return reject(new ApiError(`控制 API 地址无效：${this.redact(e.message)}`));
       }
 
       const payload =
@@ -78,14 +78,14 @@ class ControlApiClient {
               try {
                 parsed = this.redact(parsed);
               } catch {
-                return reject(new ApiError("Unable to sanitize Control API response."));
+                return reject(new ApiError("无法对控制 API 响应进行脱敏。"));
               }
             }
             const status = res.statusCode || 0;
             if (status >= 400) {
               const message =
                 (parsed && (parsed.error || parsed.message)) ||
-                this.redact(`Control API ${target.pathname} -> ${status}`);
+                this.redact(`控制 API ${target.pathname} 返回 ${status}`);
               return reject(
                 new ApiError(message, { statusCode: status, body: parsed }),
               );
@@ -97,7 +97,7 @@ class ControlApiClient {
       );
 
       req.on("timeout", () =>
-        req.destroy(new ApiError("Control API request timed out")),
+        req.destroy(new ApiError("控制 API 请求超时")),
       );
       req.on("error", (err) =>
         reject(err instanceof ApiError ? err : new ApiError(this.redact(err.message))),
@@ -126,7 +126,7 @@ class ControlApiClient {
       try {
         target = this._target(pathAndQuery);
       } catch (e) {
-        return reject(new ApiError(`Bad Control API URL: ${this.redact(e.message)}`));
+        return reject(new ApiError(`控制 API 地址无效：${this.redact(e.message)}`));
       }
       const lib = target.protocol === "https:" ? https : http;
       const req = lib.request(
@@ -141,7 +141,7 @@ class ControlApiClient {
             res.resume();
             return reject(
               new ApiError(
-                this.redact(`Control API ${target.pathname} -> ${res.statusCode}`),
+                this.redact(`控制 API ${target.pathname} 返回 ${res.statusCode}`),
                 { statusCode: res.statusCode },
               ),
             );
@@ -150,7 +150,7 @@ class ControlApiClient {
         },
       );
       req.on("timeout", () =>
-        req.destroy(new ApiError("Control API request timed out")),
+        req.destroy(new ApiError("控制 API 请求超时")),
       );
       req.on("error", (err) =>
         reject(err instanceof ApiError ? err : new ApiError(this.redact(err.message))),
@@ -166,7 +166,7 @@ class ControlApiClient {
       try {
         target = this._target(`/events?${q.toString()}`);
       } catch (e) {
-        return reject(new ApiError(`Bad Control API URL: ${this.redact(e.message)}`));
+        return reject(new ApiError(`控制 API 地址无效：${this.redact(e.message)}`));
       }
 
       const headers = this._headers({
@@ -181,7 +181,7 @@ class ControlApiClient {
         if ((res.statusCode || 0) !== 200) {
           res.resume();
           return reject(
-            new ApiError(`Control API /events -> ${res.statusCode}`, {
+            new ApiError(`控制 API /events 返回 ${res.statusCode}`, {
               statusCode: res.statusCode,
             }),
           );
@@ -190,7 +190,7 @@ class ControlApiClient {
         resolve({ req, res });
       });
       req.on("timeout", () =>
-        req.destroy(new ApiError("Control API event stream timed out")),
+        req.destroy(new ApiError("控制 API 事件流超时")),
       );
       req.on("error", (err) =>
         reject(err instanceof ApiError ? err : new ApiError(this.redact(err.message))),

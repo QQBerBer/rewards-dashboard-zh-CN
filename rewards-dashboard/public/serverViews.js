@@ -13,7 +13,7 @@ export function combineAccounts(groups) {
     histories[key] = group.accounts.histories?.[account.key] || [];
     return {
       ...account, key, serverId: group.server.id,
-      serverName: `${group.server.name}${group.server.deletedAt ? " (removed)" : group.archived ? " (disabled)" : ""}`,
+      serverName: `${group.server.name}${group.server.deletedAt ? "（已移除）" : group.archived ? "（已停用）" : ""}`,
       archived: group.archived,
     };
   }));

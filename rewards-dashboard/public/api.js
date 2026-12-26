@@ -23,7 +23,7 @@ async function call(method, path, body, global = false, serverId = selectedServe
   try {
     res = await fetch(path, opts);
   } catch {
-    throw new Error("Dashboard server unreachable");
+    throw new Error("无法连接控制面板服务");
   }
 
   const text = await res.text();
@@ -39,7 +39,7 @@ async function call(method, path, body, global = false, serverId = selectedServe
   if (!res.ok) {
     const err = new Error(
       (data && (data.error || data.message)) ||
-      `Request failed (${res.status})`,
+      `请求失败（${res.status}）`,
     );
     err.status = res.status;
     err.body = data;

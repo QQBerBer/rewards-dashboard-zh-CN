@@ -74,7 +74,7 @@ function exportLegacyDatabase(db, dataDir, serverId) {
       const names = sourceColumns.filter((column) => column.name !== "server_id").map((column) => column.name);
       if (!sourceColumns.some((column) => column.name === "server_id") ||
           names.some((name) => !destinationColumns.some((column) => column.name === name))) {
-        throw new Error("The database contains unsupported historical columns.");
+        throw new Error("数据库包含不支持的历史字段。");
       }
       const fields = names.map(quote).join(", ");
       const source = db.prepare(`SELECT ${fields} FROM ${quote(table)} WHERE server_id = ?`);

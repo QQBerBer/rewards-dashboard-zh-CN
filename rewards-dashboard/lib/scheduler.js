@@ -76,8 +76,8 @@ class Scheduler {
     this.log(
       "info",
       this.config.enabled
-        ? `Schedule enabled (${this.config.cron}) — next run ${this.nextRunAt ? this.nextRunAt.toISOString() : "never"}.`
-        : "Schedule disabled.",
+        ? `定时计划已启用（${this.config.cron}）— 下次运行 ${this.nextRunAt ? this.nextRunAt.toISOString() : "无"}。`
+        : "定时计划已停用。",
     );
     return this.get();
   }
@@ -92,7 +92,7 @@ class Scheduler {
       misfireGraceMinutes: this.config.misfireGraceMinutes,
       excludedAccountIndexes: [...this.config.excludedAccountIndexes],
       valid,
-      error: valid ? null : "Invalid cron expression (needs 5 fields).",
+      error: valid ? null : "无效的 Cron 表达式（需要 5 个字段）。",
       nextRunAt: this.nextRunAt ? this.nextRunAt.toISOString() : null,
       lastTriggeredAt: this.lastTriggeredAt,
       lastResult: this.lastResult,
@@ -106,7 +106,7 @@ class Scheduler {
     if ("cron" in patch) {
       if (typeof patch.cron !== "string" || !isValidCron(patch.cron)) {
         const err = new Error(
-          'Invalid cron expression (5 fields, e.g. "0 9 * * *").',
+          '无效的 Cron 表达式（5 个字段，例如 "0 9 * * *"）。',
         );
         err.code = "BAD_REQUEST";
         throw err;
@@ -118,7 +118,7 @@ class Scheduler {
       next.skipIfRunning = Boolean(patch.skipIfRunning);
     if ("misfirePolicy" in patch) {
       if (!MISFIRE_POLICIES.has(patch.misfirePolicy)) {
-        const err = new Error("Invalid missed-run policy.");
+        const err = new Error("无效的错过补跑策略。");
         err.code = "BAD_REQUEST";
         throw err;
       }
@@ -128,7 +128,7 @@ class Scheduler {
       const minutes = Number(patch.misfireGraceMinutes);
       if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) {
         const err = new Error(
-          "Missed-run grace must be between 1 and 1440 minutes.",
+          "错过补跑的宽限期必须在 1 到 1440 分钟之间。",
         );
         err.code = "BAD_REQUEST";
         throw err;
@@ -146,7 +146,7 @@ class Scheduler {
     this._arm();
     this.log(
       "info",
-      next.enabled ? `Schedule updated: ${next.cron}` : "Schedule disabled.",
+      next.enabled ? `定时计划已更新：${next.cron}` : "定时计划已停用。",
     );
     this.onChange();
     return this.get();
@@ -212,10 +212,10 @@ class Scheduler {
     try {
       this._persist();
       if (this.config.skipIfRunning && this.isBusy()) {
-        this.lastResult = "skipped (a run was already in progress)";
+        this.lastResult = "已跳过（已有运行进行中）";
         this.log(
           "warn",
-          "Scheduled run skipped — a run is already in progress.",
+          "已跳过定时运行 — 已有运行正在进行。",
         );
       } else {
         try {
@@ -224,24 +224,24 @@ class Scheduler {
             : {};
           await this.client.post("/start", body);
           this.lastResult = recovered
-            ? "started after dashboard restart"
-            : "started";
+            ? "仪表板重启后补跑"
+            : "已启动";
           this.log(
             "info",
             recovered
-              ? "Missed scheduled run started after dashboard restart."
-              : "Scheduled run started.",
+              ? "错过的定时运行已在仪表板重启后补跑。"
+              : "定时运行已启动。",
           );
         } catch (e) {
           const transient = !e.statusCode || e.statusCode >= 500;
           if (recovered && transient && ++this.recoveryAttempts < 5) settled = false;
           this.lastResult =
             e.statusCode === 409
-              ? "skipped (the API already had a run active)"
-              : `failed: ${e.message}`;
+              ? "已跳过（API 已有运行进行中）"
+              : `失败：${e.message}`;
           this.log(
             "warn",
-            `Scheduled run could not start${settled ? "" : " (will retry)"}: ${e.message}`,
+            `定时运行无法启动${settled ? "" : "（将重试）"}：${e.message}`,
           );
         }
       }
@@ -266,7 +266,7 @@ class Scheduler {
   _normalizeExcluded(value) {
     if (!Array.isArray(value)) {
       const err = new Error(
-        "Excluded accounts must be an array of account indexes.",
+        "排除账号必须是账号索引数组。",
       );
       err.code = "BAD_REQUEST";
       throw err;
@@ -274,7 +274,7 @@ class Scheduler {
     const indexes = [...new Set(value.map(Number))];
     if (indexes.some((index) => !Number.isSafeInteger(index) || index < 1)) {
       const err = new Error(
-        "Excluded accounts must contain only positive account indexes.",
+        "排除账号只能包含正整数账号索引。",
       );
       err.code = "BAD_REQUEST";
       throw err;
@@ -308,7 +308,7 @@ class Scheduler {
       this.pendingRecoveryAt = scheduledAt;
       this.log(
         "info",
-        `Scheduled run at ${scheduledAt} was missed; it will start once the Control API is reachable.`,
+        `定时运行 ${scheduledAt} 已错过；控制 API 可连接后将启动。`,
       );
       this._persist();
       return;
@@ -318,11 +318,11 @@ class Scheduler {
     this.lastHandledScheduledAt = scheduledAt;
     this.lastResult =
       this.config.misfirePolicy === "grace-period"
-        ? `missed run skipped (outside ${this.config.misfireGraceMinutes}-minute grace period)`
-        : "missed run skipped after dashboard restart";
+        ? `已跳过错过的运行（超出 ${this.config.misfireGraceMinutes} 分钟宽限期）`
+        : "仪表板重启后跳过了错过的运行";
     this.log(
       "warn",
-      `Scheduled run at ${scheduledAt} was missed while the dashboard was offline.`,
+      `定时运行 ${scheduledAt} 在仪表板离线期间被错过。`,
     );
     this._persist();
     this.onChange();

@@ -106,7 +106,7 @@ export function createUnitView(servers, mode, { locale, formatPoints = (n) => Nu
     // Label for the "$" half of the toggle.
     toggleLabel: () => {
       if (codes.length === 1) return currencySymbol(codes[0], locale);
-      return codes.length > 1 ? "value" : "$";
+      return codes.length > 1 ? "估值" : "$";
     },
     // Combined balance across accounts as display text. Same-currency servers
     // are summed; different currencies are listed side by side; accounts on
@@ -130,7 +130,7 @@ export function createUnitView(servers, mode, { locale, formatPoints = (n) => Nu
       }
       const parts = [...byCurrency].map(([currency, value]) =>
         new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: display }).format(value));
-      if (unconfigured && (unconfiguredPoints > 0 || !parts.length)) parts.push(`${formatPoints(unconfiguredPoints)} pts`);
+      if (unconfigured && (unconfiguredPoints > 0 || !parts.length)) parts.push(`${formatPoints(unconfiguredPoints)} 积分`);
       return parts.join(" + ");
     },
   };

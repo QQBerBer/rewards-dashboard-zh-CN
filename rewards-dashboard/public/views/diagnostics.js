@@ -1,4 +1,9 @@
 import * as U from "../util.js";
+
+function platformName(p) {
+  return ({ desktop: "桌面端", mobile: "移动端" })[p] || p;
+}
+
 let rootEl = null;
 let context = null;
 let diagnosticGroups = null;
@@ -15,9 +20,9 @@ function render() {
     (group.payload?.entries || []).map((entry) => ({ ...entry, server: group.server })),
   );
   const count = entries.length;
-  U.$("#diagMeta", rootEl).textContent = `${count} capture${count === 1 ? "" : "s"} across ${diagnosticGroups.length} server${diagnosticGroups.length === 1 ? "" : "s"}`;
+  U.$("#diagMeta", rootEl).textContent = `共 ${diagnosticGroups.length} 台服务器，${count} 个错误快照`;
   if (!diagnosticGroups.length) {
-    list.innerHTML = '<li class="empty-note">No enabled servers are configured.</li>';
+    list.innerHTML = '<li class="empty-note">尚未配置已启用的服务器。</li>';
     return;
   }
 
@@ -27,36 +32,36 @@ function render() {
       return `<li class="server-group-heading">${U.escapeHtml(group.server.name)}</li><li class="notice notice--warn">${U.escapeHtml(group.error)}</li>`;
     }
     if (!serverEntries.length) {
-      return `<li class="server-group-heading">${U.escapeHtml(group.server.name)}</li><li class="empty-note">No error captures on this server.</li>`;
+      return `<li class="server-group-heading">${U.escapeHtml(group.server.name)}</li><li class="empty-note">该服务器没有错误快照。</li>`;
     }
     return `<li class="server-group-heading">${U.escapeHtml(group.server.name)}</li>` + serverEntries
       .map((entry) => {
       const entryKey = `${entry.server.id}|${entry.name}`;
       const isOpen = open === entryKey;
       const badges = [
-        entry.hasScreenshot ? '<span class="tag-mini">screenshot</span>' : "",
+        entry.hasScreenshot ? '<span class="tag-mini">截图</span>' : "",
         entry.hasError ? '<span class="tag-mini">error.txt</span>' : "",
         entry.hasHtml ? '<span class="tag-mini">dump.html</span>' : "",
       ].join("");
 
       const firstLine =
         (entry.error || "").split("\n").find((l) => l.trim()) ||
-        "No error text captured.";
+        "未捕获错误文本。";
 
       const body = isOpen
         ? `<div class="diag-body">
                     ${entry.hasError
           ? `<pre class="diag-pre">${U.escapeHtml(entry.error || "")}</pre>`
-          : '<p class="empty-note">No error.txt in this capture.</p>'
+          : '<p class="empty-note">该快照中没有 error.txt。</p>'
         }
                     ${entry.hasScreenshot
           ? `<a class="diag-shot" href="${U.escapeAttr(diagUrl(entry.server.id, entry.name, "screenshot.png"))}" target="_blank" rel="noopener">
-                                 <img src="${U.escapeAttr(diagUrl(entry.server.id, entry.name, "screenshot.png"))}" alt="Screenshot captured when ${U.escapeAttr(entry.name)} failed" loading="lazy">
+                                 <img src="${U.escapeAttr(diagUrl(entry.server.id, entry.name, "screenshot.png"))}" alt="${U.escapeAttr(entry.name)} 失败时的截图" loading="lazy">
                                </a>`
           : ""
         }
                     ${entry.hasHtml
-          ? `<p><a class="btn btn-small" href="${U.escapeAttr(diagUrl(entry.server.id, entry.name, "dump.html"))}" download>Download dump.html</a></p>`
+          ? `<p><a class="btn btn-small" href="${U.escapeAttr(diagUrl(entry.server.id, entry.name, "dump.html"))}" download>下载 dump.html</a></p>`
           : ""
         }
                    </div>`
@@ -92,7 +97,7 @@ async function clearSession(serverId, email) {
   if (!context) return;
   const serverName = sessionGroups?.find((group) => group.server.id === serverId)?.server.name || serverId;
   const confirmed = window.confirm(
-    `Clear stored sessions for ${email} on ${serverName}?\n\nThis logs the account out immediately \u2014 it will need to sign back in (and re-approve 2FA if used) on its next run.`,
+    `清除 ${email} 在 ${serverName} 上的已保存会话？\n\n这会立即使该账号退出登录 — 下次运行需要重新登录（如果使用了两步验证，还需重新批准）。`,
   );
   if (!confirmed) return;
 
@@ -101,7 +106,7 @@ async function clearSession(serverId, email) {
   renderSessions();
   try {
     await context.api.forServer(serverId).clearSession(email);
-    context.toast(`Sessions cleared for ${email} on ${serverName}.`, "success");
+    context.toast(`已清除 ${email} 在 ${serverName} 上的会话。`, "success");
     context.invalidate();
     await context.refresh();
   } catch (e) {
@@ -118,23 +123,23 @@ function renderSessions() {
   if (!list) return;
 
   if (!sessionGroups) {
-    list.innerHTML = '<p class="empty-note" style="padding:1.25rem">Loading&hellip;</p>';
+    list.innerHTML = '<p class="empty-note" style="padding:1.25rem">加载中…</p>';
     return;
   }
 
   if (!sessionGroups.length) {
     list.innerHTML =
-      '<p class="empty-note" style="padding:1.25rem">No enabled servers are configured.</p>';
+      '<p class="empty-note" style="padding:1.25rem">尚未配置已启用的服务器。</p>';
     return;
   }
 
   list.innerHTML = sessionGroups.map((group) => {
     const accounts = (group.accounts?.accounts || []).filter((account) => account.configured);
     if (!group.accounts || !group.sessions) {
-      return `<h3 class="server-group-heading">${U.escapeHtml(group.server.name)}</h3><p class="notice notice--warn">${U.escapeHtml(group.sessionError || "Could not load session information.")}</p>`;
+      return `<h3 class="server-group-heading">${U.escapeHtml(group.server.name)}</h3><p class="notice notice--warn">${U.escapeHtml(group.sessionError || "无法加载会话信息。")}</p>`;
     }
     if (!accounts.length) {
-      return `<h3 class="server-group-heading">${U.escapeHtml(group.server.name)}</h3><p class="empty-note">No configured accounts found.</p>`;
+      return `<h3 class="server-group-heading">${U.escapeHtml(group.server.name)}</h3><p class="empty-note">未找到已配置账号。</p>`;
     }
     const cards = accounts.map((a) => {
       a = { ...a, server: group.server, sessions: group.sessions.sessions || [] };
@@ -145,16 +150,16 @@ function renderSessions() {
         null,
       );
       const meta = hasSessions
-        ? `${sessions.map((s) => U.escapeHtml(s.platform)).join(" \u00b7 ")} \u00b7 updated ${U.escapeHtml(U.fmtRelative(latest))}`
-        : "No stored sessions";
+        ? `${sessions.map((s) => U.escapeHtml(platformName(s.platform))).join(" \u00b7 ")} \u00b7 更新于 ${U.escapeHtml(U.fmtRelative(latest))}`
+        : "无已保存会话";
 
       const isClearing = clearing.has(`${a.server.id}|${a.email.toLowerCase()}`);
       const running = Boolean(context?.statusFor(a.server.id)?.botRunning);
       const disabled = !hasSessions || running || isClearing;
       const title = running
-        ? "The bot must be idle to clear a session"
+        ? "机器人空闲时才能清除会话"
         : !hasSessions
-          ? "Nothing stored for this account yet"
+          ? "该账号还没有保存任何会话"
           : "";
 
       return `<div class="session-card">
@@ -164,7 +169,7 @@ function renderSessions() {
                 </div>
                 <button type="button" class="btn btn-danger btn-small" data-clear-session="${U.escapeAttr(a.email)}" data-server-id="${U.escapeAttr(a.server.id)}"
                     ${disabled ? "disabled" : ""} ${title ? `title="${U.escapeAttr(title)}"` : ""}>
-                    ${isClearing ? "Clearing\u2026" : "Clear sessions"}
+                    ${isClearing ? "清除中\u2026" : "清除会话"}
                 </button>
             </div>`;
     }).join("");
@@ -180,7 +185,7 @@ function renderSessions() {
 
 export default {
   id: "diagnostics",
-  label: "Diagnostics",
+  label: "诊断",
   interval: 30000,
 
   mount(root, ctx) {
@@ -189,27 +194,27 @@ export default {
     root.innerHTML = `
             <section class="panel" aria-labelledby="sessions-heading">
                 <div class="panel-head">
-                    <h2 id="sessions-heading">Session management</h2>
-                    <span class="panel-sub">Clearing sessions can fix most common login issues</span>
+                    <h2 id="sessions-heading">会话管理</h2>
+                    <span class="panel-sub">清除会话可以解决大多数常见登录问题</span>
                 </div>
                 <p class="notice notice--warn">
-                    Clearing a session logs that account out immediately. It will need to sign in again
-                    &mdash; and re-approve 2FA if used &mdash; on its next run. Only clear a session if you're
-                    actually seeing login problems for that account.
+                    清除会话会立即使该账号退出登录，下次运行需要重新登录
+                    — 如果使用了两步验证还需重新批准。只有在确实遇到
+                    该账号的登录问题时才应清除会话。
                 </p>
                 <div class="session-card-list" id="sessionCardList">
-                    <p class="empty-note" style="padding:1.25rem">Loading&hellip;</p>
+                    <p class="empty-note" style="padding:1.25rem">加载中…</p>
                 </div>
             </section>
 
             <section class="panel" aria-labelledby="diag-heading">
                 <div class="panel-head">
-                    <h2 id="diag-heading">Error captures</h2>
+                    <h2 id="diag-heading">错误快照</h2>
                     <span class="panel-sub" id="diagMeta"></span>
-                    <button type="button" id="diagRefresh" class="btn btn-small">Refresh</button>
+                    <button type="button" id="diagRefresh" class="btn btn-small">刷新</button>
                 </div>
                 <ul class="diag-list" id="diagList">
-                    <li class="empty-note">Loading&hellip;</li>
+                    <li class="empty-note">加载中…</li>
                 </ul>
             </section>`;
 

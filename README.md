@@ -1,5 +1,52 @@
 # Rewards Dashboard
 
+> 基于 [mgrimace/rewards-dashboard](https://github.com/mgrimace/rewards-dashboard) **v2.4.1**，只把界面和提示文字改成了中文，功能逻辑没有改动，也不包含任何账号数据或密钥。
+
+## 改动说明
+
+| 项目 | 内容 |
+| --- | --- |
+| 基于版本 | 上游 `v2.4.1`（commit `39f9d7a`） |
+| 改动规模 | 30 个文件，+954 / −925 行，均为文案与少量样式调整 |
+| 分支 | `zh-cn-v2.4.1`（默认，当前版本）、`zh-cn-v1.3.7`（旧版存档）、`main`（上游原版） |
+
+**改动内容**
+
+- 全部 8 个页签：总览、账号、日志、运行记录、定时计划、配置、诊断、连接
+- 页面框架：页头、页脚、控制条（开始运行 / 停止 / 重启 / 强制停止 / 关闭接口）、主题切换、登录码提示、确认弹窗
+- 配置页：全部分组、开关与字段的名称和说明、网页推送通知提示、积分目标提醒、兼容性标记（仅 v4 / 仅 v5）
+- 账号与活动：活动明细分组、跳过原因标签、活动状态说明
+- 服务端：定时规则的中文描述（24 小时制）、定时日志与上次结果、接口报错提示
+- 其它：应用名称与描述、图表提示、日期时间格式（中文、24 小时制）、默认主题名、分组标题大小写样式
+
+**保留原文的内容**（属于内部值或数据，改了会破坏功能）
+
+- `ACCOUNT_1` 等账号标识、`config.json` 配置路径（如 `searchSettings.*`）
+- 日志级别 `error` / `warn` / `info` / `debug`、原始 cron 表达式、平台值 `desktop` / `mobile`、接口路径、状态键等
+
+**细节调整**
+
+- 默认连接显示名称改为「默认服务器」
+- 日志页「级别」标签不再折行；统计卡单位不再被强制小写（时区正确显示为 `Asia/Shanghai`）
+- 配置页有「桌面应用周任务」（`workers.doDesktopAppQuests`）开关的说明，配合脚本端的每周专属任务逻辑
+
+## 使用说明
+
+- 部署方式、环境变量、端口与上游完全一致，见下方原版 README、`compose.yaml`、`sample-stack-compose.yaml`
+- **从原版升级**：数据库结构完全一致，可直接替换代码；首次启动会自动把单服务器数据库迁移为多服务器结构，并在数据目录生成 `dashboard-before-multiserver-*.sqlite` 备份
+- **回滚原版**：切到 `main` 分支（或上游 `v2.4.1` 标签）即可
+- **上游后续更新**：直接用上游新版覆盖会丢掉中文界面；需要更新时请对照 `zh-cn-v2.4.1` 分支与上游原版的差异在新版上重新应用，或直接回退原版
+- **安全**：`data/dashboard.sqlite` 与 `.env` 保存账号邮箱、令牌等敏感信息，请勿提交或外传；本仓库不包含任何此类文件
+
+## 许可与致谢
+
+- 原项目：[mgrimace/rewards-dashboard](https://github.com/mgrimace/rewards-dashboard)，MIT License，版权归原作者所有
+- 本仓库仅改动了界面文字，遵循同一许可证
+
+---
+
+# 原版 README
+
 A companion dashboard for [microsoft-rewards-script](https://github.com/thenetsky/microsoft-rewards-script), driven entirely over HTTP by the bot's [Control API](https://github.com/thenetsky/microsoft-rewards-script/tree/v4/scripts/api) (`API_MODE=true`). It shows account status, point totals, and trends at `http://<host-ip>:8890`, and can start/stop/schedule runs and edit the bot's config.
 
 ## Screenshots
