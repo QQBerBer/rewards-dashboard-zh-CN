@@ -202,7 +202,7 @@ class Scheduler {
 
     try {
       if (this.config.skipIfRunning && this.isBusy()) {
-        this.lastResult = "skipped (a run was already in progress)";
+        this.lastResult = "已跳过（已有运行进行中）";
         this.log(
           "warn",
           "Scheduled run skipped — a run is already in progress.",
@@ -214,8 +214,8 @@ class Scheduler {
             : {};
           await this.client.post("/start", body);
           this.lastResult = recovered
-            ? "started after dashboard restart"
-            : "started";
+            ? "仪表板重启后补跑"
+            : "已启动";
           this.log(
             "info",
             recovered
@@ -225,8 +225,8 @@ class Scheduler {
         } catch (e) {
           this.lastResult =
             e.statusCode === 409
-              ? "skipped (the API already had a run active)"
-              : `failed: ${e.message}`;
+              ? "已跳过（API 已有运行进行中）"
+              : `失败：${e.message}`;
           this.log("warn", `Scheduled run could not start: ${e.message}`);
         }
       }
@@ -281,8 +281,8 @@ class Scheduler {
     this.lastHandledScheduledAt = scheduledAt;
     this.lastResult =
       this.config.misfirePolicy === "grace-period"
-        ? `missed run skipped (outside ${this.config.misfireGraceMinutes}-minute grace period)`
-        : "missed run skipped after dashboard restart";
+        ? `已跳过错过的运行（超出 ${this.config.misfireGraceMinutes} 分钟宽限期）`
+        : "仪表板重启后跳过了错过的运行";
     this.log(
       "warn",
       `Scheduled run at ${scheduledAt} was missed while the dashboard was offline.`,

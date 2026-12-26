@@ -357,7 +357,7 @@ function requireDashboardAuth(res) {
     "Content-Type": "text/plain; charset=utf-8",
     "Cache-Control": "no-store",
   });
-  res.end("Authentication required");
+  res.end("需要身份验证");
 }
 
 function readJsonBody(req, limitBytes = 2_000_000) {
@@ -379,7 +379,7 @@ function readJsonBody(req, limitBytes = 2_000_000) {
       try {
         resolve(JSON.parse(raw));
       } catch {
-        reject(new Error("Invalid JSON body"));
+        reject(new Error("JSON 请求体无效"));
       }
     });
     req.on("error", reject);
@@ -395,7 +395,7 @@ async function forward(res, method, apiPath, body) {
     const payload =
       e.body && typeof e.body === "object"
         ? e.body
-        : { error: e.message || "Control API unreachable" };
+        : { error: e.message || "无法连接控制 API" };
     if (status === 401) payload.hint = AUTH_HINT;
     return sendJson(res, status, payload);
   }
@@ -411,7 +411,7 @@ function serveStatic(res, pathname) {
   fs.readFile(filePath, (err, data) => {
     if (err) {
       res.writeHead(404, { "Content-Type": "text/plain" });
-      return res.end("Not found");
+      return res.end("未找到");
     }
     res.writeHead(200, {
       "Content-Type":
@@ -438,7 +438,7 @@ function serveThemeFile(res, filename) {
   fs.readFile(filePath, "utf8", (err, data) => {
     if (err) {
       res.writeHead(404, { "Content-Type": "text/plain" });
-      return res.end("Not found");
+      return res.end("未找到");
     }
     res.writeHead(200, {
       "Content-Type": "text/javascript; charset=utf-8",
@@ -570,7 +570,7 @@ async function handleApi(req, res, url) {
         if (backend.remoteScheduleSupported !== true) {
           return sendJson(res, 409, {
             error:
-              "The bot's Control API does not support remote scheduling. Upgrade the bot image and set API_ALLOW_SCHEDULE_WRITE=true, or use the dashboard's own scheduler instead.",
+              "机器人的控制 API 不支持远程定时。请升级机器人镜像并设置 API_ALLOW_SCHEDULE_WRITE=true，或改用仪表板自带的定时器。",
           });
         }
         try {
@@ -587,7 +587,7 @@ async function handleApi(req, res, url) {
           const payload =
             e.body && typeof e.body === "object"
               ? e.body
-              : { error: e.message || "Control API unreachable" };
+              : { error: e.message || "无法连接控制 API" };
           return sendJson(res, status, payload);
         }
       }
@@ -616,7 +616,7 @@ async function handleApi(req, res, url) {
       description: valid ? describeCron(expr) : null,
       error: valid
         ? null
-        : "Needs 5 fields: minute hour day-of-month month day-of-week.",
+        : "需要 5 个字段：分 时 日 月 星期。",
     });
   }
 
@@ -651,10 +651,10 @@ async function handleApi(req, res, url) {
       .split("/")
       .filter(Boolean)
       .map(decodeURIComponent);
-    if (parts.length !== 2) return sendJson(res, 404, { error: "Not found" });
+    if (parts.length !== 2) return sendJson(res, 404, { error: "未找到" });
     const [name, file] = parts;
     if (!/^error-[A-Za-z0-9._:-]+$/.test(name) || !DIAG_FILES.has(file)) {
-      return sendJson(res, 400, { error: "Invalid diagnostics path" });
+      return sendJson(res, 400, { error: "诊断路径无效" });
     }
     try {
       const upstream = await client.stream(
@@ -678,7 +678,7 @@ async function handleApi(req, res, url) {
 
   if (pathname.startsWith("/api/sessions/") && method === "DELETE") {
     const email = pathname.slice("/api/sessions/".length);
-    if (!email) return sendJson(res, 400, { error: "Missing account email" });
+    if (!email) return sendJson(res, 400, { error: "缺少账号邮箱" });
     return forward(res, "DELETE", `/sessions/${email}`);
   }
 
@@ -688,7 +688,7 @@ async function handleApi(req, res, url) {
     const email = decodeURIComponent(
       pathname.slice("/api/dashboard-accounts/".length),
     );
-    if (!email) return sendJson(res, 400, { error: "Missing account email" });
+    if (!email) return sendJson(res, 400, { error: "缺少账号邮箱" });
     try {
       store.deleteAccount(email);
       hub.broadcast("state", currentState());
@@ -702,7 +702,7 @@ async function handleApi(req, res, url) {
   if (pathname.startsWith("/api/control/") && method === "POST") {
     const action = pathname.slice("/api/control/".length);
     if (!["start", "stop", "restart", "shutdown"].includes(action)) {
-      return sendJson(res, 404, { error: "Unknown control action" });
+      return sendJson(res, 404, { error: "未知控制操作" });
     }
     const body = await readJsonBody(req);
     return forward(res, "POST", `/${action}`, body);
@@ -718,7 +718,7 @@ async function handleApi(req, res, url) {
     });
   }
 
-  return sendJson(res, 404, { error: "Not found", path: pathname });
+  return sendJson(res, 404, { error: "未找到", path: pathname });
 }
 
 const server = http.createServer((req, res) => {

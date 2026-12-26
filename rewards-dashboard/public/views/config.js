@@ -15,200 +15,208 @@ const isPlainObject = (v) =>
 // grouped for display. Descriptions are copied verbatim from the README's
 // "Configuration Options" tables (same wording, so the two stay in sync).
 // Labels are ours (the README doesn't provide separate display names) - a
-// few README descriptions just restate the setting name (e.g. "Claim bonus
-// points" / "Proxy query engine requests"), so label and description read
+// few README descriptions just restate the setting name (e.g. "领取奖励
+// points" / "代理查询引擎请求"), so label and description read
 // the same for those; that's expected, not a bug. Anything present in
 // config.json but not listed here at all (e.g. a brand-new option from an
 // update the dashboard hasn't caught up with yet) still renders - just with
 // a name derived from its path and no description - under a trailing
-// "Other settings" group, so the toggle grid never silently drops a real
+// "其他设置" group, so the toggle grid never silently drops a real
 // setting.
 const TOGGLE_GROUPS = [
   {
-    title: "Core",
+    title: "核心",
     fields: {
       headless: {
-        label: "Headless browser",
-        desc: "Run browser invisibly",
+        label: "无头浏览器",
+        desc: "不显示浏览器窗口运行",
       },
       errorDiagnostics: {
-        label: "Error diagnostics",
-        desc: "Save error and unknown-login page diagnostics under diagnostics/",
+        label: "错误诊断",
+        desc: "将错误和未知登录页面的诊断信息保存到 diagnostics/ 目录",
       },
       ensureStreakProtection: {
-        label: "Ensure streak protection",
-        desc: "Ensure streak protection is enabled",
+        label: "确保连续记录保护",
+        desc: "确保连续记录保护处于启用状态",
       },
       autoClaimPunchcardRewards: {
-        label: "Auto-claim punchcard rewards",
-        desc: "Auto-claim completed punchcard rewards",
+        label: "自动领取打卡奖励",
+        desc: "自动领取已完成的打卡奖励",
+      },
+      contintueOnBotWarning: {
+        label: "机器人警告后继续",
+        desc: "即使出现 Microsoft 机器人评分警告也继续运行（不推荐）",
       },
       skipNonPointTasks: {
-        label: "Skip non-point tasks",
-        desc: "Skip tasks that award no points",
+        label: "跳过无积分任务",
+        desc: "跳过不奖励积分的任务",
       },
       searchOnBingLocalQueries: {
-        label: "Local queries for ExploreOnBing",
-        desc: "Use the local query list for ExploreOnBing",
+        label: "ExploreOnBing 使用本地查询",
+        desc: "ExploreOnBing 使用本地查询列表",
       },
     },
   },
   {
-    title: "Workers",
+    title: "执行任务",
     fields: {
       "workers.doDailySet": {
-        label: "Daily set",
-        desc: "Complete daily set",
+        label: "每日任务",
+        desc: "完成每日任务",
       },
       "workers.doClaimBonusPoints": {
-        label: "Claim bonus points",
-        desc: "Claim bonus points",
+        label: "领取奖励积分",
+        desc: "领取奖励积分",
       },
       "workers.doMorePromotions": {
-        label: "More activities",
-        desc: 'Complete "more activities"',
+        label: "更多活动",
+        desc: '完成“更多活动”',
       },
       "workers.doPunchCards": {
-        label: "Punch cards",
-        desc: "Complete punchcards",
+        label: "打卡任务",
+        desc: "完成打卡任务",
       },
       "workers.doAppPromotions": {
-        label: "App promotions",
-        desc: "Complete app promotions",
+        label: "应用推广",
+        desc: "完成应用推广任务",
+      },
+      "workers.doDesktopAppQuests": {
+        label: "桌面应用周任务",
+        desc: "完成桌面版 Rewards 应用的每周专属任务（每周最多 70 积分）",
       },
       "workers.doDesktopSearch": {
-        label: "Desktop search",
-        desc: "Perform desktop searches",
+        label: "桌面搜索",
+        desc: "执行桌面搜索",
       },
       "workers.doMobileSearch": {
-        label: "Mobile search",
-        desc: "Perform mobile searches",
+        label: "移动搜索",
+        desc: "执行移动搜索",
       },
       "workers.doBonusSearches": {
-        label: "Bonus searches",
-        desc: "Farm bonus searches beyond the cap",
+        label: "额外搜索",
+        desc: "在达到上限后继续刷额外搜索",
       },
       "workers.doDailyCheckIn": {
-        label: "Daily check-in",
-        desc: "Complete daily check-in",
+        label: "每日签到",
+        desc: "完成每日签到",
       },
       "workers.doReadToEarn": {
-        label: "Read to earn",
-        desc: "Complete Read-to-Earn",
+        label: "阅读赚积分",
+        desc: "完成“阅读赚积分”",
       },
       "workers.doActivateSearchPerk": {
-        label: "Activate search perk",
-        desc: 'Activate the "search Nx more" perk when present (runs after the daily set)',
+        label: "激活搜索加成",
+        desc: '出现“再搜索 N 次”加成时激活（在每日任务后执行）',
       },
       "workers.doVisualSearch": {
-        label: "Visual search",
-        desc: "Activate the visual-search streak and perform visual searches",
+        label: "视觉搜索",
+        desc: "激活视觉搜索连续记录并执行视觉搜索",
       },
     },
   },
   {
-    title: "Activities",
+    title: "活动",
     fields: {
       "activities.urlReward": {
-        label: "URL reward",
-        desc: "Complete URL reward activities",
+        label: "链接奖励",
+        desc: "完成链接奖励活动",
       },
       "activities.searchOnBing": {
         label: "ExploreOnBing",
-        desc: "Complete ExploreOnBing offers",
+        desc: "完成 ExploreOnBing 任务",
       },
     },
   },
   {
-    title: "Search settings",
+    title: "搜索设置",
     fields: {
       "searchSettings.scrollRandomResults": {
-        label: "Scroll random results",
-        desc: "Scroll randomly on results",
+        label: "随机滚动结果",
+        desc: "在搜索结果页随机滚动",
       },
       "searchSettings.clickRandomResults": {
-        label: "Click random results",
-        desc: "Click random links",
+        label: "随机点击结果",
+        desc: "随机点击搜索结果链接",
       },
       "searchSettings.runOnZeroPoints": {
-        label: "Run on zero points",
-        desc: "Run searches even when no search points remain",
+        label: "零积分时仍运行",
+        desc: "即使没有剩余搜索积分也执行搜索",
       },
       "searchSettings.parallelSearching": {
-        label: "Parallel searching",
-        desc: "Run searches in parallel",
+        label: "并行搜索",
+        desc: "并行执行搜索",
       },
       "searchSettings.clusterSearch": {
-        label: "Cluster search",
-        desc: "Cluster each main topic with Bing suggestions",
+        label: "聚合搜索",
+        desc: "将每个主题与 Bing 建议词聚合搜索",
       },
     },
   },
   {
-    title: "Experimental",
+    title: "实验性功能",
     fields: {
       "experimental.apiSearch": {
-        label: "API search",
-        desc: "Perform Bing searches over HTTP instead of driving a browser page",
+        label: "API 搜索",
+        desc: "通过 HTTP 执行 Bing 搜索，而不是驱动浏览器页面",
       },
       "experimental.apiSearchOnBing": {
         label: "API ExploreOnBing",
-        desc: "Complete ExploreOnBing offers over HTTP instead of the browser",
+        desc: "通过 HTTP 而不是浏览器完成 ExploreOnBing 任务",
       },
       "experimental.blockMedia": {
-        label: "Block media",
-        desc: "Block browser image and media requests to reduce traffic",
+        label: "阻止媒体加载",
+        desc: "阻止浏览器的图片和媒体请求以减少流量",
       },
       "experimental.edgeBrowsing": {
-        label: "Edge browsing",
-        desc: "Report the 30-minute Edge browsing activity as a background HTTP task",
+        label: "Edge 浏览",
+        desc: "以后台 HTTP 任务上报 30 分钟 Edge 浏览活动",
       },
     },
   },
   {
-    title: "Logging",
+    title: "日志",
     fields: {
       debugLogs: {
-        label: "Debug logs",
-        desc: "Enable debug logging",
+        label: "调试日志",
+        desc: "启用调试日志",
       },
       "consoleLogFilter.enabled": {
-        label: "Console log filter",
-        desc: "Enable console log filtering",
+        label: "控制台日志筛选",
+        desc: "启用控制台日志筛选",
       },
     },
   },
   {
-    title: "Proxy",
+    title: "代理",
     fields: {
       "proxy.queryEngine": {
-        label: "Proxy query engine requests",
-        desc: "Proxy query engine requests",
+        label: "代理查询引擎请求",
+        desc: "代理查询引擎请求",
       },
       "proxy.ignoreCertificateErrors": {
-        label: "Ignore certificate errors",
-        desc: "Disable browser TLS certificate verification for intercept proxies",
+        label: "忽略证书错误",
+        desc: "为抓包代理禁用浏览器 TLS 证书校验",
       },
     },
   },
   {
-    title: "Webhooks",
+    title: "Webhook 通知",
     fields: {
       "webhook.discord.enabled": {
-        label: "Discord webhook",
-        desc: "Enable Discord webhook",
+        label: "Discord Webhook",
+        desc: "启用 Discord Webhook",
       },
       "webhook.telegram.enabled": {
-        label: "Telegram webhook",
-        desc: "Enable Telegram webhook",
+        label: "Telegram Webhook",
+        desc: "启用 Telegram Webhook",
       },
       "webhook.ntfy.enabled": {
-        label: "ntfy webhook",
-        desc: "Enable ntfy notifications",
+        label: "ntfy Webhook",
+        desc: "启用 ntfy 通知",
       },
       "webhook.webhookLogFilter.enabled": {
-        label: "Webhook log filter",
-        desc: "Enable webhook log filtering",
+        label: "Webhook 日志筛选",
+        desc: "启用 Webhook 日志筛选",
       },
     },
   },
@@ -220,7 +228,7 @@ for (const group of TOGGLE_GROUPS) {
     TOGGLE_META[path] = { ...meta, group: group.title };
   }
 }
-const OTHER_GROUP_TITLE = "Other settings";
+const OTHER_GROUP_TITLE = "其他设置";
 const TOGGLE_GROUP_ORDER = [
   ...TOGGLE_GROUPS.map((g) => g.title),
   OTHER_GROUP_TITLE,
@@ -248,218 +256,218 @@ function fallbackLabel(path) {
 // verbatim from the README's "Configuration Options" tables.
 const FIELD_GROUPS = [
   {
-    title: "Core",
+    title: "核心",
     fields: {
       sessionPath: {
         kind: "text",
-        label: "Session path",
-        desc: "Directory to store browser sessions",
+        label: "会话存储路径",
+        desc: "保存浏览器会话的目录",
         placeholder: "sessions",
       },
       clusters: {
         kind: "number",
-        label: "Clusters",
-        desc: "Number of concurrent account clusters",
+        label: "并发组数",
+        desc: "并发处理的账号组数量",
         min: 0,
         step: 1,
         placeholder: "1",
       },
       globalTimeout: {
         kind: "text",
-        label: "Global timeout",
-        desc: "Timeout for all actions",
+        label: "全局超时",
+        desc: "所有操作的超时时间",
         placeholder: "30sec",
       },
       accountDelay: {
         kind: "delay",
-        label: "Delay before next account",
+        label: "下一个账号前的延迟",
         min: {
           path: "accountDelay.min",
-          desc: "Minimum delay before starting the next configured account",
+          desc: "启动下一个已配置账号前的最短延迟",
           placeholder: "1min",
         },
         max: {
           path: "accountDelay.max",
-          desc: "Maximum delay before starting the next configured account",
+          desc: "启动下一个已配置账号前的最长延迟",
           placeholder: "3min",
         },
       },
     },
   },
   {
-    title: "Search settings",
+    title: "搜索设置",
     fields: {
       "searchSettings.maxBonusSearches": {
         kind: "number",
-        label: "Max bonus searches",
-        desc: "Max bonus searches per run (when Bonus searches is on)",
+        label: "最大额外搜索次数",
+        desc: "每次运行的最大额外搜索次数（启用“额外搜索”时生效）",
         min: 0,
         step: 1,
         placeholder: "110",
       },
       "searchSettings.searchResultVisitTime": {
         kind: "text",
-        label: "Search result visit time",
-        desc: "Time to spend on each search result",
+        label: "搜索结果停留时间",
+        desc: "在每个搜索结果页停留的时间",
         placeholder: "10sec",
       },
       "searchSettings.searchDelay": {
         kind: "delay",
-        label: "Delay between searches",
+        label: "搜索间隔",
         min: {
           path: "searchSettings.searchDelay.min",
-          desc: "Minimum delay between searches",
+          desc: "两次搜索之间的最短延迟",
           placeholder: "30sec",
         },
         max: {
           path: "searchSettings.searchDelay.max",
-          desc: "Maximum delay between searches",
+          desc: "两次搜索之间的最长延迟",
           placeholder: "1min",
         },
       },
       "searchSettings.readDelay": {
         kind: "delay",
-        label: "Delay for reading",
+        label: "阅读延迟",
         min: {
           path: "searchSettings.readDelay.min",
-          desc: "Minimum delay for reading",
+          desc: "阅读任务的最短延迟",
           placeholder: "30sec",
         },
         max: {
           path: "searchSettings.readDelay.max",
-          desc: "Maximum delay for reading",
+          desc: "阅读任务的最长延迟",
           placeholder: "1min",
         },
       },
       "searchSettings.queryEngines": {
         kind: "tags",
-        label: "Query sources",
-        desc: "Sources used to build the search query pool",
+        label: "查询来源",
+        desc: "用于构建搜索词池的来源",
         placeholder: "e.g. google, rss.bbc",
-        hint: "Valid: google, wikipedia, wikirandom, hackernews, reddit, local, or rss.<source> (e.g. rss.bbc, rss.googleNews).",
+        hint: "可选：google、wikipedia、wikirandom、hackernews、reddit、local，或 rss.<来源>（如 rss.bbc、rss.googleNews）。",
       },
     },
   },
   {
-    title: "Logging",
+    title: "日志",
     fields: {
       "consoleLogFilter.mode": {
         kind: "select",
-        label: "Console filter mode",
-        desc: "Filter mode (whitelist/blacklist)",
+        label: "控制台筛选模式",
+        desc: "筛选模式（白名单/黑名单）",
         options: [
-          { value: "whitelist", label: "Whitelist" },
-          { value: "blacklist", label: "Blacklist" },
+          { value: "whitelist", label: "白名单" },
+          { value: "blacklist", label: "黑名单" },
         ],
       },
       "consoleLogFilter.levels": {
         kind: "tags",
-        label: "Console filter levels",
-        desc: "Log levels to filter",
+        label: "控制台筛选级别",
+        desc: "要筛选的日志级别",
         placeholder: "e.g. error, warn",
         suggestions: ["error", "warn", "info", "debug"],
       },
       "consoleLogFilter.keywords": {
         kind: "tags",
-        label: "Console filter keywords",
-        desc: "Keywords to filter",
+        label: "控制台筛选关键词",
+        desc: "要筛选的关键词",
         placeholder: "e.g. starting account",
       },
       "consoleLogFilter.regexPatterns": {
         kind: "tags",
-        label: "Console filter regex patterns",
-        desc: "Regex patterns for filtering",
+        label: "控制台筛选正则",
+        desc: "用于筛选的正则表达式",
         placeholder: "e.g. ^Error:",
         mono: true,
       },
     },
   },
   {
-    title: "Webhooks",
+    title: "Webhook 通知",
     fields: {
       "webhook.discord.url": {
         kind: "text",
-        label: "Discord webhook URL",
-        desc: "Discord webhook URL",
+        label: "Discord Webhook 地址",
+        desc: "Discord Webhook 地址",
         placeholder: "https://discord.com/api/webhooks/...",
       },
       "webhook.telegram.botToken": {
         kind: "text",
-        label: "Telegram bot token",
-        desc: "Telegram bot token",
+        label: "Telegram Bot Token",
+        desc: "Telegram Bot Token",
       },
       "webhook.telegram.chatId": {
         kind: "text",
-        label: "Telegram chat ID",
-        desc: "Telegram chat id",
+        label: "Telegram 会话 ID",
+        desc: "Telegram 会话 ID",
       },
       "webhook.ntfy.url": {
         kind: "text",
-        label: "ntfy server URL",
-        desc: "ntfy server URL",
+        label: "ntfy 服务器地址",
+        desc: "ntfy 服务器地址",
         placeholder: "https://ntfy.sh",
       },
       "webhook.ntfy.topic": {
         kind: "text",
-        label: "ntfy topic",
-        desc: "ntfy topic",
+        label: "ntfy 主题",
+        desc: "ntfy 主题",
       },
       "webhook.ntfy.token": {
         kind: "text",
-        label: "ntfy auth token",
-        desc: "ntfy authentication token",
+        label: "ntfy 认证令牌",
+        desc: "ntfy 认证令牌",
       },
       "webhook.ntfy.title": {
         kind: "text",
-        label: "ntfy notification title",
-        desc: "Notification title",
+        label: "ntfy 通知标题",
+        desc: "通知标题",
         placeholder: "Microsoft-Rewards-Script",
       },
       "webhook.ntfy.tags": {
         kind: "tags",
-        label: "ntfy tags",
-        desc: "Notification tags",
+        label: "ntfy 标签",
+        desc: "通知标签",
         placeholder: "e.g. bot, notify",
       },
       "webhook.ntfy.priority": {
         kind: "select",
-        label: "ntfy priority",
-        desc: "Notification priority (1-5)",
+        label: "ntfy 优先级",
+        desc: "通知优先级（1-5）",
         numeric: true,
         options: [
-          { value: "1", label: "1 \u2013 Min" },
-          { value: "2", label: "2 \u2013 Low" },
-          { value: "3", label: "3 \u2013 Default" },
-          { value: "4", label: "4 \u2013 High" },
-          { value: "5", label: "5 \u2013 Max" },
+          { value: "1", label: "1 – 最低" },
+          { value: "2", label: "2 – 较低" },
+          { value: "3", label: "3 – 默认" },
+          { value: "4", label: "4 – 较高" },
+          { value: "5", label: "5 – 最高" },
         ],
       },
       "webhook.webhookLogFilter.mode": {
         kind: "select",
-        label: "Webhook filter mode",
-        desc: "Filter mode (whitelist/blacklist)",
+        label: "Webhook 筛选模式",
+        desc: "筛选模式（白名单/黑名单）",
         options: [
-          { value: "whitelist", label: "Whitelist" },
-          { value: "blacklist", label: "Blacklist" },
+          { value: "whitelist", label: "白名单" },
+          { value: "blacklist", label: "黑名单" },
         ],
       },
       "webhook.webhookLogFilter.levels": {
         kind: "tags",
-        label: "Webhook filter levels",
-        desc: "Log levels to send",
+        label: "Webhook 筛选级别",
+        desc: "要发送的日志级别",
         placeholder: "e.g. error, warn",
         suggestions: ["error", "warn", "info", "debug"],
       },
       "webhook.webhookLogFilter.keywords": {
         kind: "tags",
-        label: "Webhook filter keywords",
-        desc: "Keywords to filter",
+        label: "Webhook 筛选关键词",
+        desc: "要筛选的关键词",
         placeholder: "e.g. starting account",
       },
       "webhook.webhookLogFilter.regexPatterns": {
         kind: "tags",
-        label: "Webhook filter regex patterns",
-        desc: "Regex patterns for filtering",
+        label: "Webhook 筛选正则",
+        desc: "用于筛选的正则表达式",
         placeholder: "e.g. ^Error:",
         mono: true,
       },
@@ -559,7 +567,7 @@ function localMerge(base, patch) {
 // toggles+fields section plus the raw JSON editor. Used by every control in
 // that section (toggle switches, text/select/tag fields, the recommended-
 // filter tip) - a single rebuild keeps all of it consistent, e.g. flipping
-// "Webhook log filter" on via the tip button correctly checks that same
+// "Webhook 日志筛选" on via the tip button correctly checks that same
 // toggle switch too, since they're now rendered from the same pass.
 function afterSave(patch) {
   loaded = localMerge(loaded, patch);
@@ -598,7 +606,7 @@ function renderSettings() {
   if (!host) return;
 
   // Group booleans in TOGGLE_GROUP_ORDER order; anything unrecognized falls
-  // into a trailing "Other settings" group rather than being dropped.
+  // into a trailing "其他设置" group rather than being dropped.
   const bools = booleanPaths(loaded);
   const togglesByGroup = new Map();
   for (const b of bools) {
@@ -608,10 +616,10 @@ function renderSettings() {
   }
 
   // TOGGLE_GROUP_ORDER already lists every group that can have detail
-  // fields too (Core/Search settings/Logging/Webhooks are a subset of it),
+  // fields too (核心/搜索设置/日志/Webhook 通知 are a subset of it),
   // so it's the single source of truth for section order - toggles for a
   // group render first, its detail fields render underneath, in the same
-  // card, so e.g. "Webhook log filter" (the enable toggle) sits directly
+  // card, so e.g. "Webhook 日志筛选" (the enable toggle) sits directly
   // above the filter's mode/levels/keywords fields it controls.
   host.innerHTML = TOGGLE_GROUP_ORDER.filter(
     (title) => togglesByGroup.has(title) || FIELD_GROUPS_BY_TITLE.has(title),
@@ -623,7 +631,7 @@ function renderSettings() {
         <div class="acc-detail-group">
             <h3 class="acc-detail-group-title">${U.escapeHtml(title)}</h3>
             ${toggles.length ? `<div class="switch-grid">${toggles.map(switchHtml).join("")}</div>` : ""}
-            ${title === "Webhooks" ? webhookFilterTipHtml() : ""}
+            ${title === "Webhook 通知" ? webhookFilterTipHtml() : ""}
             ${fields
           ? `<div class="field-grid">${Object.entries(fields)
             .map(([path, def]) => fieldHtml(path, def))
@@ -645,7 +653,7 @@ function bindToggleEvents(host) {
       const value = input.checked;
       input.disabled = true;
       try {
-        await save(nest(path, value), `${path} \u2192 ${value}`);
+        await save(nest(path, value), `${path} → ${value}`);
         afterSave(nest(path, value)); // rebuilds the whole section from the new state
       } catch {
         input.checked = !value; // roll the switch back; save() already explained why
@@ -669,11 +677,11 @@ function textFieldHtml(path, def) {
             <span class="hint-text">${U.escapeHtml(def.label)}</span>
             <input class="input" type="${type}" data-path="${U.escapeAttr(path)}"
                 value="${U.escapeAttr(String(value))}"
-                placeholder="${U.escapeAttr(locked ? "Hidden \u2014 tick \u201cReveal secrets\u201d below to edit" : def.placeholder || "")}"
+                placeholder="${U.escapeAttr(locked ? "已隐藏 — 勾选下方“显示密钥”后可编辑" : def.placeholder || "")}"
                 ${locked ? "disabled" : ""}
                 ${def.min != null ? `min="${def.min}"` : ""}
                 ${def.step != null ? `step="${def.step}"` : ""}>
-            ${locked ? '<span class="field-locked">\uD83D\uDD12 Hidden until secrets are revealed</span>' : ""}
+            ${locked ? '<span class="field-locked">\uD83D\uDD12 显示密钥前保持隐藏</span>' : ""}
         </label>`;
 }
 
@@ -707,15 +715,15 @@ function tagsFieldHtml(path, def) {
         (item, i) => `
                     <span class="tag-chip${def.mono ? " tag-chip--mono" : ""}">
                         <span class="tag-chip-text">${U.escapeHtml(String(item))}</span>
-                        <button type="button" class="tag-chip-remove" data-tag-remove="${i}" aria-label="Remove ${U.escapeAttr(String(item))}">&times;</button>
+                        <button type="button" class="tag-chip-remove" data-tag-remove="${i}" aria-label="移除 ${U.escapeAttr(String(item))}">&times;</button>
                     </span>`,
       )
       .join("")}
-                ${!items.length ? '<span class="empty-note tag-empty">None set</span>' : ""}
+                ${!items.length ? '<span class="empty-note tag-empty">未设置</span>' : ""}
             </div>
             <div class="tag-add">
-                <input class="input tag-add-input" type="text" placeholder="${U.escapeAttr(def.placeholder || "Add value\u2026")}" ${dlId ? `list="${dlId}"` : ""}>
-                <button type="button" class="btn btn-small tag-add-btn">Add</button>
+                <input class="input tag-add-input" type="text" placeholder="${U.escapeAttr(def.placeholder || "添加值…")}" ${dlId ? `list="${dlId}"` : ""}>
+                <button type="button" class="btn btn-small tag-add-btn">添加</button>
             </div>
             ${dlId ? `<datalist id="${dlId}">${def.suggestions.map((s) => `<option value="${U.escapeAttr(s)}">`).join("")}</datalist>` : ""}
             ${def.hint ? `<span class="field-hint">${U.escapeHtml(def.hint)}</span>` : ""}
@@ -743,8 +751,8 @@ function fieldHtml(path, def) {
       return tagsFieldHtml(path, def);
     case "delay":
       return (
-        delaySubFieldHtml(def.label, "min", def.min) +
-        delaySubFieldHtml(def.label, "max", def.max)
+        delaySubFieldHtml(def.label, "最小", def.min) +
+        delaySubFieldHtml(def.label, "最大", def.max)
       );
     default:
       return "";
@@ -754,14 +762,14 @@ function fieldHtml(path, def) {
 function webhookFilterTipHtml() {
   return `
         <p class="notice notice--info cfg-tip">
-            Set <strong>Webhook log filter</strong> to <em>on</em> before enabling a push-notification
-            webhook like ntfy, or you&rsquo;ll get a notification for every log line, including debug noise.
-            With it enabled, only account start, 2FA codes, and account completion summaries are delivered.
-            Use whitelist mode and the &ldquo;Webhook filter keywords&rdquo; field below to customize exactly
-            which notifications you receive.
+            在启用推送通知 Webhook 前，请先将 <strong>Webhook 日志筛选</strong>设为<em>开启</em>，
+            否则每一条日志（包括调试噪音）都会发送通知。
+            启用后只会推送账号开始、两步验证码和账号完成摘要。
+            使用白名单模式，并通过下方“Webhook 筛选关键词”字段精确自定义
+            你希望接收哪些通知。
             <span class="notice-actions">
-                <button type="button" id="cfgWebhookFilterTipBtn" class="btn btn-primary btn-small">Apply recommended filter</button>
-                <span class="notice-sub">whitelist &middot; starting account, select number, collected</span>
+                <button type="button" id="cfgWebhookFilterTipBtn" class="btn btn-primary btn-small">应用推荐筛选</button>
+                <span class="notice-sub">白名单 · starting account、select number、collected</span>
             </span>
         </p>`;
 }
@@ -782,13 +790,13 @@ function bindFieldEvents(host) {
       }
       const value = isNumber ? Number(next) : next;
       if (isNumber && Number.isNaN(value)) {
-        U.toast("Enter a valid number.", "error");
+        U.toast("请输入有效数字。", "error");
         input.value = original;
         return;
       }
       input.disabled = true;
       try {
-        await save(nest(path, value), `${path} \u2192 ${value}`);
+        await save(nest(path, value), `${path} → ${value}`);
         afterSave(nest(path, value));
       } catch {
         input.value = original; // save() already explained why
@@ -811,7 +819,7 @@ function bindFieldEvents(host) {
       const value = numeric ? Number(raw) : raw;
       select.disabled = true;
       try {
-        await save(nest(path, value), `${path} \u2192 ${value}`);
+        await save(nest(path, value), `${path} → ${value}`);
         afterSave(nest(path, value));
       } catch {
         const prev = getDeep(loaded, path);
@@ -831,7 +839,7 @@ function bindFieldEvents(host) {
       try {
         await save(
           nest(path, nextItems),
-          `${path} \u2192 ${nextItems.length} item${nextItems.length === 1 ? "" : "s"}`,
+          `${path} → ${nextItems.length} item${nextItems.length === 1 ? "" : "s"}`,
         );
         afterSave(nest(path, nextItems)); // re-renders this field with the new list
       } catch {
@@ -859,7 +867,7 @@ function bindFieldEvents(host) {
         ? [...getDeep(loaded, path)]
         : [];
       if (items.includes(value)) {
-        U.toast("Already in the list.", "info");
+        U.toast("已在列表中。", "info");
         input.value = "";
         return;
       }
@@ -878,7 +886,7 @@ function bindFieldEvents(host) {
   const tipBtn = U.$("#cfgWebhookFilterTipBtn", host);
   tipBtn?.addEventListener("click", async () => {
     tipBtn.disabled = true;
-    tipBtn.textContent = "Applying\u2026";
+    tipBtn.textContent = "应用中…";
     try {
       await save(RECOMMENDED_WEBHOOK_FILTER, "recommended webhook filter");
       afterSave(RECOMMENDED_WEBHOOK_FILTER);
@@ -886,7 +894,7 @@ function bindFieldEvents(host) {
       // save() already explained why
     } finally {
       tipBtn.disabled = false;
-      tipBtn.textContent = "Apply recommended filter";
+      tipBtn.textContent = "应用推荐筛选";
     }
   });
 }
@@ -896,14 +904,14 @@ function explainConfigError(e) {
     return {
       kind: "warn",
       message:
-        "Config writes are disabled on the control API. Set <code>API_ALLOW_CONFIG_WRITE=true</code> in the bot&rsquo;s environment and restart it.",
+        "控制 API 已禁用配置写入。请在机器人环境变量中设置 <code>API_ALLOW_CONFIG_WRITE=true</code> 并重启。",
     };
   }
   if (e.status === 422) {
     const errors = (e.body && e.body.errors) || [];
     return {
       kind: "error",
-      message: `<strong>The bot rejected this config:</strong><ul>${errors.map((x) => `<li>${U.escapeHtml(x)}</li>`).join("")}</ul>`,
+      message: `<strong>机器人拒绝了此配置：</strong><ul>${errors.map((x) => `<li>${U.escapeHtml(x)}</li>`).join("")}</ul>`,
     };
   }
   return { kind: "error", message: U.escapeHtml(e.message) };
@@ -913,7 +921,7 @@ async function save(patch, description) {
   try {
     const res = await api.patchConfig(patch);
     showNotice("cfgNotice", "");
-    U.toast(`Saved: ${description}. Applies on the next run.`, "success");
+    U.toast(`已保存：${description}。将在下次运行时生效。`, "success");
     return res;
   } catch (e) {
     const { kind, message } = explainConfigError(e);
@@ -944,11 +952,11 @@ function renderDrift() {
   el.hidden = false;
   el.className = "notice notice--warn";
   el.innerHTML = `
-    <strong>Config update available</strong> &mdash; ${n} field${n === 1 ? "" : "s"} added in a recent script update:
+    <strong>配置有更新可用</strong> &mdash; ${n} 个字段在最近的脚本更新中新增：
     <ul>${drift.addedKeys.map((k) => `<li><code>${U.escapeHtml(k)}</code></li>`).join("")}</ul>
     <div class="notice-actions">
-      <button type="button" id="cfgSyncBtn" class="btn btn-primary btn-small">Sync now</button>
-      <span class="notice-sub">Adds the missing fields with their defaults. Your existing values are never changed.</span>
+      <button type="button" id="cfgSyncBtn" class="btn btn-primary btn-small">立即同步</button>
+      <span class="notice-sub">以默认值补充缺失字段，不会更改你已有的值。</span>
     </div>`;
   U.$("#cfgSyncBtn", rootEl).addEventListener("click", doSync);
 }
@@ -956,14 +964,14 @@ function renderDrift() {
 async function doSync() {
   const btn = U.$("#cfgSyncBtn", rootEl);
   btn.disabled = true;
-  btn.textContent = "Syncing\u2026";
+  btn.textContent = "同步中…";
   try {
     const result = await api.syncConfig();
     showNotice("cfgNotice", "");
     U.toast(
       result.patched
-        ? `Synced ${result.addedKeys.length} field${result.addedKeys.length === 1 ? "" : "s"}. Applies on the next run.`
-        : "Already up to date.",
+        ? `已同步 ${result.addedKeys.length} 个字段。将在下次运行时生效。`
+        : "已是最新。",
       "success",
     );
     await loadConfig(U.$("#cfgReveal", rootEl)?.checked || false); // reload config.json (now includes the synced fields) and re-check drift
@@ -971,11 +979,11 @@ async function doSync() {
     const { kind, message } = explainConfigError(e);
     showNotice("cfgNotice", message, kind);
     btn.disabled = false;
-    btn.textContent = "Sync now";
+    btn.textContent = "立即同步";
   }
 }
 
-// Shared by initial load, "Reload from API", the reveal-secrets toggle, and
+// Shared by initial load, "从 API 重新加载", the reveal-secrets toggle, and
 // post-sync reload - one place that fetches config.json + drift status together.
 async function loadConfig(reveal) {
   const res = await api.config(reveal);
@@ -995,7 +1003,7 @@ function paint() {
 
 export default {
   id: "config",
-  label: "Config",
+  label: "配置",
   interval: 0, // never poll: it would stomp on whatever is in the editor
 
   mount(root, ctx) {
@@ -1006,33 +1014,33 @@ export default {
 
             <section class="panel" aria-labelledby="cfg-settings-heading">
                 <div class="panel-head">
-                    <h2 id="cfg-settings-heading">Settings</h2>
-                    <span class="panel-sub">Saves each change automatically. Applies on the next run.</span>
+                    <h2 id="cfg-settings-heading">设置</h2>
+                    <span class="panel-sub">每次更改都会自动保存，下次运行时生效。</span>
                 </div>
                 <div class="cfg-toggle-groups" id="cfgSettings"></div>
             </section>
 
             <section class="panel" aria-labelledby="cfg-raw-heading">
                 <div class="panel-head">
-                    <h2 id="cfg-raw-heading">Raw config</h2>
-                    <span class="panel-sub">Only the fields you actually change are sent</span>
+                    <h2 id="cfg-raw-heading">原始配置</h2>
+                    <span class="panel-sub">只发送你实际修改的字段</span>
                     <label class="check">
                         <input type="checkbox" id="cfgReveal">
-                        <span>Reveal secrets</span>
+                        <span>显示密钥</span>
                     </label>
                 </div>
 
                 <p class="notice notice--info" id="cfgRedacted" hidden>
-                    Webhook URLs and tokens are shown as <code>${REDACTED}</code>. Saving never overwrites them &mdash;
-                    only the fields you edit are sent. To see and edit them, set <code>API_ALLOW_CONFIG_REVEAL=true</code>
-                    on the control API and tick &ldquo;Reveal secrets&rdquo;.
+                    Webhook 地址和令牌会显示为 <code>${REDACTED}</code>。保存时绝不会覆盖它们 —
+                    只会发送你编辑过的字段。要查看和编辑它们，请在控制 API 上设置 <code>API_ALLOW_CONFIG_REVEAL=true</code>
+                    并勾选“显示密钥”。
                 </p>
 
                 <textarea id="cfgEditor" class="editor" spellcheck="false" autocomplete="off" aria-label="config.json"></textarea>
 
                 <div class="form-actions">
-                    <button type="button" id="cfgSave" class="btn btn-primary">Save changes</button>
-                    <button type="button" id="cfgReload" class="btn" title="Discard unsaved edits and re-fetch config.json from the bot.">Reload from API</button>
+                    <button type="button" id="cfgSave" class="btn btn-primary">保存更改</button>
+                    <button type="button" id="cfgReload" class="btn" title="放弃未保存的编辑，并从机器人重新获取 config.json。">从 API 重新加载</button>
                 </div>
             </section>`;
 
@@ -1044,7 +1052,7 @@ export default {
         if (e.target.checked && res.redacted) {
           showNotice(
             "cfgNotice",
-            "The control API refused to reveal secrets. Set <code>API_ALLOW_CONFIG_REVEAL=true</code> (and an <code>API_TOKEN</code>) on it to enable this.",
+            "控制 API 拒绝显示密钥。请在其上设置 <code>API_ALLOW_CONFIG_REVEAL=true</code>（以及 <code>API_TOKEN</code>）以启用。",
           );
         }
       } catch (err) {
@@ -1059,7 +1067,7 @@ export default {
       } catch (err) {
         showNotice(
           "cfgNotice",
-          `Not valid JSON: ${U.escapeHtml(err.message)}`,
+          `JSON 无效：${U.escapeHtml(err.message)}`,
           "error",
         );
         return;
@@ -1067,16 +1075,16 @@ export default {
 
       const patch = deepDiff(loaded, edited);
       if (!Object.keys(patch).length) {
-        U.toast("Nothing changed.", "info");
+        U.toast("没有任何更改。", "info");
         return;
       }
 
       if (JSON.stringify(patch).includes(REDACTED)) {
         showNotice(
           "cfgNotice",
-          "That change would write <code>" +
+          "该更改会把 <code>" +
           REDACTED +
-          "</code> over a real secret. Enable <code>API_ALLOW_CONFIG_REVEAL=true</code> on the control API and tick &ldquo;Reveal secrets&rdquo; first.",
+          "</code> 写入真实密钥。请先在控制 API 上启用 <code>API_ALLOW_CONFIG_REVEAL=true</code> 并勾选“显示密钥”。",
           "error",
         );
         return;
@@ -1085,7 +1093,7 @@ export default {
       try {
         await save(
           patch,
-          `${Object.keys(patch).length} field${Object.keys(patch).length === 1 ? "" : "s"}`,
+          `${Object.keys(patch).length} 个字段`,
         );
         loaded = edited;
         renderSettings();

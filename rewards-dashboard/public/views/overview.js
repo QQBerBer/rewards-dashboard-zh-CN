@@ -17,7 +17,7 @@ let viewMode = localStorage.getItem(VIEW_STORAGE_KEY) || "accum"; // Load stored
 
 const launching = new Set();
 
-const NUMERIC = /^[+\-\u2013]?[\d,.]*$/;
+const NUMERIC = /^[+\-–]?[\d,.]*$/;
 
 function statCard(id, value, unit, label, iconClass = "stat-icon-check", icon = "\u2713") {
   const small = NUMERIC.test(String(value).trim()) ? "" : " stat-value-sm";
@@ -32,6 +32,11 @@ function statCard(id, value, unit, label, iconClass = "stat-icon-check", icon = 
                 <span class="stat-label">${U.escapeHtml(label)}</span>
             </div>
         </div>`;
+}
+
+function tzName(tz) {
+  if (!tz) return "UTC";
+  return tz.split("/").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join("/");
 }
 
 function activeSchedule(status) {
@@ -63,7 +68,7 @@ function activeSchedule(status) {
     };
   }
   return {
-    description: local?.description || remote?.description || "Not scheduled",
+    description: local?.description || remote?.description || "未设置定时",
     enabled: false,
     timezone: status?.timezone || "UTC",
   };
@@ -85,7 +90,7 @@ function pendingDelayLabel(pendingDelay) {
   const who = pendingDelay.nextEmail
     ? ` (${pendingDelay.nextEmail.split("@")[0]})`
     : "";
-  return `next account in ~${remaining}s${who}`;
+  return `约 ${remaining} 秒后切换到下一个账号${who}`;
 }
 
 function controlState() {
@@ -103,7 +108,7 @@ async function runAccount(account) {
   try {
     await context.api.control("start", { accountIndex: account.index });
     context.toast(
-      `Started ACCOUNT_${account.index} only (${account.email}).`,
+      `已单独启动 ACCOUNT_${account.index}（${account.email}）。`,
       "success",
     );
     context.invalidate();
@@ -127,32 +132,32 @@ function renderStats(root, status) {
   const sched = activeSchedule(status);
 
   U.$("#statGrid", root).innerHTML = [
-    statCard("statAccounts", U.fmtNumber(accounts.length), "profiles", "Accounts tracked"),
-    statCard("statCombined", U.fmtNumber(combined), "points", "Combined balance"),
-    statCard("statLastGained", lastRun ? U.fmtSigned(lastRun.totalGained) : "\u2013", "points", "Points earned last run"),
+    statCard("statAccounts", U.fmtNumber(accounts.length), "个账号", "已跟踪账号"),
+    statCard("statCombined", U.fmtNumber(combined), "积分", "总余额"),
+    statCard("statLastGained", lastRun ? U.fmtSigned(lastRun.totalGained) : "–", "积分", "上次运行获得积分"),
     statCard(
       "statLastRun",
-      anyRunning ? "Running now" : lastRun ? U.fmtRelative(lastRun.endTs || lastRun.startTs) : "\u2013",
-      anyRunning ? "" : "timestamp",
-      "Last run",
+      anyRunning ? "正在运行中" : lastRun ? U.fmtRelative(lastRun.endTs || lastRun.startTs) : "–",
+      anyRunning ? "" : "时间",
+      "上次运行",
       anyRunning ? "stat-icon-running" : "stat-icon-check",
       anyRunning ? "\u25CF" : "\u2713",
     ),
     statCard(
       "statErrors",
       U.fmtNumber(errorCount),
-      "errors",
-      "Accounts in error",
+      "错误",
+      "出错账号",
       errorCount > 0 ? "stat-icon-alert icon-alert-active" : "stat-icon-check",
       errorCount > 0 ? "!" : "\u2713",
     ),
     statCard(
       "statSchedule",
-      U.escapeHtml(sched.description || "\u2013"),
-      sched.timezone || "UTC",
-      sched.both ? "Schedule (2 active)" : "Schedule",
+      U.escapeHtml(sched.description || "–"),
+      U.escapeHtml(tzName(sched.timezone)),
+      sched.both ? "定时计划（2 个生效）" : "定时计划",
       sched.both ? "stat-icon-alert icon-alert-active" : sched.enabled ? "stat-icon-check" : "stat-icon-idle",
-      sched.both ? "!" : sched.enabled ? "\u2713" : "\u2013",
+      sched.both ? "!" : sched.enabled ? "\u2713" : "–",
     ),
   ].join("");
 }
@@ -170,7 +175,7 @@ function renderAccountRows(root) {
   }
 
   if (!accounts.length) {
-    container.innerHTML = '<p class="empty-note" style="padding:1.25rem">No accounts configured or observed yet.</p>';
+    container.innerHTML = '<p class="empty-note" style="padding:1.25rem">尚未配置或检测到任何账号。</p>';
     return;
   }
 
@@ -202,7 +207,7 @@ function renderAccountRows(root) {
   container.innerHTML = accounts
     .map((a) => {
       const days = daysByKey[a.key] || null;
-      let barCell = '<p class="empty-note" style="font-size:0.78rem;margin:0">No history yet</p>';
+      let barCell = '<p class="empty-note" style="font-size:0.78rem;margin:0">暂无历史</p>';
       
       if (days) {
         // Toggle view logic
@@ -222,10 +227,10 @@ function renderAccountRows(root) {
 
       const todayText =
         todayGained != null
-          ? `+${todayGained.toLocaleString()}\u202fpts today`
+          ? `今日 +${todayGained.toLocaleString()} 积分`
           : a.status === "running"
-            ? "Running\u2026"
-            : "No run today";
+            ? "运行中…"
+            : "今日未运行";
 
       const accountHistory = histories[a.key] || [];
       let gainHtml = "";
@@ -237,37 +242,37 @@ function renderAccountRows(root) {
         const other = trueGain - selfReported;
         const gainText =
           other !== 0
-            ? `${U.fmtSigned(selfReported)}${other >= 0 ? "+" : "-"}${Math.abs(other).toLocaleString()} pts`
-            : `${U.fmtSigned(trueGain)} pts`;
-        gainHtml = ` \u00b7 <span class="gain-val" title="Change in points since last check-in from all sources">${gainText}</span>`;
+            ? `${U.fmtSigned(selfReported)}${other >= 0 ? "+" : "-"}${Math.abs(other).toLocaleString()} 积分`
+            : `${U.fmtSigned(trueGain)} 积分`;
+        gainHtml = ` · <span class="gain-val" title="自上次检查以来来自所有来源的积分变化">${gainText}</span>`;
       }
 
       const dur = a.lastDurationSec != null ? U.fmtDuration(a.lastDurationSec) : null;
 
       const sub =
         a.status === "running"
-          ? `<span class="hero-sub-running">Running\u2026 ${U.escapeHtml(U.fmtRelative(a.lastStartAt))}</span>`
-          : `Last Run: ${U.escapeHtml(U.fmtRelative(a.lastEndAt || a.lastStartAt))}${
-              dur ? ` \u00b7 <span title="Last run duration">⏱ ${U.escapeHtml(dur)}</span>` : ""
+          ? `<span class="hero-sub-running">运行中… ${U.escapeHtml(U.fmtRelative(a.lastStartAt))}</span>`
+          : `上次运行：${U.escapeHtml(U.fmtRelative(a.lastEndAt || a.lastStartAt))}${
+              dur ? ` · <span title="上次运行时长">⏱ ${U.escapeHtml(dur)}</span>` : ""
             }${gainHtml}`;
 
       return `<div class="hero-row">
             <div class="hero-bar-cell">${barCell}</div>
             <div class="hero-acc-card">
                 <div class="hero-acc-pts">
-                    <span class="hero-pts-num">${a.lastPoints != null ? U.fmtNumber(a.lastPoints) : "\u2013"}</span>
-                    <span class="hero-pts-unit">Points</span>
+                    <span class="hero-pts-num">${a.lastPoints != null ? U.fmtNumber(a.lastPoints) : "–"}</span>
+                    <span class="hero-pts-unit">积分</span>
                 </div>
                 <div class="hero-acc-info">
                     <div class="hero-acc-name">
                         ${MASK_EMAILS ? `ACCOUNT_${a.index}` : U.escapeHtml(a.email)}
-                        ${a.configured ? "" : ' <span class="tag-mini">unconfigured</span>'}
+                        ${a.configured ? "" : ' <span class="tag-mini">未配置</span>'}
                     </div>
                     <div class="hero-acc-meta">
                         <span class="hero-acc-today">
                             ${U.statusPill(badgeStatus)}
                             <span>${U.escapeHtml(todayText)}</span>
-                            ${a.streakCounter != null ? `<span> \u00b7 🔥\u202f${U.fmtNumber(a.streakCounter)}</span>` : ""}
+                            ${a.streakCounter != null ? `<span> · 🔥 ${U.fmtNumber(a.streakCounter)}</span>` : ""}
                         </span>
                     </div>
                     <div class="hero-acc-sub">${sub}</div>
@@ -275,10 +280,10 @@ function renderAccountRows(root) {
                 </div>
                 <div class="hero-acc-actions">
                     ${a.configured && Number.isInteger(a.index)
-                      ? `<button type="button" class="link-btn" data-run-account="${a.index}" ${!usable || running || launching.has(a.index) ? "disabled" : ""} title="Run only ACCOUNT_${a.index}">${launching.has(a.index) ? "Starting…" : "Run only"}</button>`
+                      ? `<button type="button" class="link-btn" data-run-account="${a.index}" ${!usable || running || launching.has(a.index) ? "disabled" : ""} title="仅运行 ACCOUNT_${a.index}">${launching.has(a.index) ? "启动中…" : "仅运行"}</button>`
                       : ""
                     }
-                    <button type="button" class="link-btn" data-trend="${U.escapeAttr(a.key)}" aria-pressed="${selected === a.key}">Trend</button>
+                    <button type="button" class="link-btn" data-trend="${U.escapeAttr(a.key)}" aria-pressed="${selected === a.key}">趋势</button>
                 </div>
             </div>
         </div>`;
@@ -334,7 +339,7 @@ function renderTrend() {
       value: h.points,
       label: U.fmtDateTime(h.ts),
     })),
-    { emptyMessage: "No point history recorded for this account yet." },
+    { emptyMessage: "该账号还没有积分历史记录。" },
   );
 }
 
@@ -374,21 +379,21 @@ function renderRunHeader(root, status) {
   const done = Math.min(doneCount, total);
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
-  titleEl.textContent = active ? "Run in progress" : "Last run";
+  titleEl.textContent = active ? "运行进行中" : "上次运行";
 
   U.renderTicker(
     metaEl,
     [
       run?.version ? `v${run.version}` : null,
-      total ? `${done}/${total} done` : `${seenCount} accounts seen`,
-      total && runningCount ? `${runningCount} running` : null,
-      total && pendingCount ? `${pendingCount} pending` : null,
-      run?.clusters != null ? `${run.clusters} cluster${run.clusters === 1 ? "" : "s"}` : null,
-      run?.collected != null ? `${U.fmtSigned(run.collected)} points` : null,
+      total ? `已完成 ${done}/${total}` : `已开始 ${seenCount} 个账号`,
+      total && runningCount ? `${runningCount} 个运行中` : null,
+      total && pendingCount ? `${pendingCount} 个等待中` : null,
+      run?.clusters != null ? `${run.clusters} 个并发组` : null,
+      run?.collected != null ? `${U.fmtSigned(run.collected)} 积分` : null,
       pendingDelayLabel(status?.pendingDelay),
     ]
       .filter(Boolean)
-      .join(" \u00b7 "),
+      .join(" · "),
   );
 
   bar.style.width = `${pct}%`;
@@ -403,7 +408,7 @@ function renderRunHeader(root, status) {
 
 export default {
   id: "overview",
-  label: "Overview",
+  label: "总览",
   interval: 10000,
 
   mount(root, ctx) {
@@ -413,13 +418,13 @@ export default {
             <p class="notice notice--warn" id="ovwAccountsError" hidden></p>
 
             <section aria-labelledby="stats-heading" class="stats">
-                <h2 id="stats-heading" class="visually-hidden">Summary</h2>
+                <h2 id="stats-heading" class="visually-hidden">摘要</h2>
                 <div class="stat-grid" id="statGrid"></div>
             </section>
 
             <section class="panel run-progress-box" id="runProgressBox" aria-labelledby="run-progress-heading">
                 <div class="run-progress-header">
-                    <h2 class="run-progress-title" id="run-progress-heading">Run in progress</h2>
+                    <h2 class="run-progress-title" id="run-progress-heading">运行进行中</h2>
                     <span id="currentRunMeta" class="run-progress-meta"></span>
                 </div>
                 <div class="progress" id="currentRunProgressWrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -430,22 +435,22 @@ export default {
             <section class="panel hero-panel" id="currentRun" aria-labelledby="current-run-heading">
                 <div class="hero-panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
                     <div>
-                        <h2 id="current-run-heading" style="margin:0;">Accounts Overview</h2>
+                        <h2 id="current-run-heading" style="margin:0;">账号总览</h2>
                     </div>
                     <div class="seg" id="ovwViewToggle">
-                        <button type="button" class="seg-btn ${viewMode === 'accum' ? 'seg-btn--active' : ''}" data-view="accum">Timeline</button>
-                        <button type="button" class="seg-btn ${viewMode === 'heatmap' ? 'seg-btn--active' : ''}" data-view="heatmap">Heatmap</button>
+                        <button type="button" class="seg-btn ${viewMode === 'accum' ? 'seg-btn--active' : ''}" data-view="accum">时间线</button>
+                        <button type="button" class="seg-btn ${viewMode === 'heatmap' ? 'seg-btn--active' : ''}" data-view="heatmap">热力图</button>
                     </div>
                 </div>
                 <div class="hero-layout" id="overviewHeroRows">
-                    <p class="empty-note" style="padding:1.25rem">Loading&hellip;</p>
+                    <p class="empty-note" style="padding:1.25rem">加载中…</p>
                 </div>
             </section>
 
             <section class="panel" id="ovwTrendSection" hidden aria-labelledby="ovw-trend-heading">
                 <div class="panel-head">
-                    <h2 id="ovw-trend-heading">Point total &mdash; <span id="ovwTrendName"></span></h2>
-                    <span class="panel-sub">Every recorded balance, oldest to newest</span>
+                    <h2 id="ovw-trend-heading">积分总额 &mdash; <span id="ovwTrendName"></span></h2>
+                    <span class="panel-sub">每次记录的余额，从旧到新</span>
                 </div>
                 <div id="ovwTrendChart" class="chart-wrap"></div>
             </section>`;

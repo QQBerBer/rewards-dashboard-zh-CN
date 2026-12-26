@@ -1,7 +1,7 @@
 {
-  "name": "Microsoft Rewards Dashboard",
-  "short_name": "Rewards Dashboard",
-  "description": "Companion dashboard for Microsoft Rewards Script logs and progress tracking.",
+  "name": "Microsoft Rewards 控制面板",
+  "short_name": "Rewards 控制面板",
+  "description": "用于查看 Microsoft Rewards 脚本日志与积分进度的配套控制面板。",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#ffffff",

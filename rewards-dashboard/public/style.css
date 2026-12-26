@@ -772,6 +772,9 @@ main {
   align-items: center;
   gap: 0.45rem;
 }
+.field--inline > span {
+  white-space: nowrap;
+}
 .field--grow {
   flex: 1 1 180px;
 }
@@ -1185,7 +1188,7 @@ tbody tr:hover {
   font-size: 0.7rem; 
   color: var(--text-muted);
   font-weight: 600;
-  text-transform: lowercase;
+  text-transform: none;
   margin-top: 0.2rem;
   opacity: 0.8;
   white-space: normal !important;
@@ -1744,7 +1747,7 @@ tbody tr:hover {
   margin: 0 0 0.5rem;
   font-size: 0.72rem;
   font-weight: 700;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.03em;
   color: var(--energy-high-accent);
 }
