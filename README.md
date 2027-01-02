@@ -90,13 +90,15 @@ npm start                 # http://localhost:8890
 - 直接运行 `npm start` / `node server.js` 时默认 `HOST=127.0.0.1`，只有本机能访问；如果显式把 `HOST` 设成非本机地址却没有设置登录用户名和密码，服务会拒绝启动。
 - Docker 部署时容器内监听 `0.0.0.0`，但 `compose.yaml` 默认只把宿主机 `127.0.0.1:8890` 映射到容器；局域网访问需要显式设置 `DASHBOARD_BIND_IP=0.0.0.0` 并同时设置 `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD`。`compose.yaml` 和 `sample-stack-compose.yaml` 都会把 `DASHBOARD_BIND_IP` 同时用于宿主机端口映射和容器环境变量，如果它不是回环地址又没有设置登录用户名和密码，面板会直接拒绝启动（不再只是打印警告）。
 - 同一 Docker 网络里的其他容器、或宿主机上的反向代理，可以绕过宿主机端口绑定直接访问容器内的 8890 端口；这类部署必须自己设置 `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD`，并限制同网络容器和反向代理的访问。如果反向代理对外终止 HTTPS，反代到面板这一段通常是明文 HTTP（Basic 凭据和令牌都会明文经过这一段），请让反代和面板在同一台机器或可信内网内通信。
-- 旧版本升级提醒：旧模板把端口写成了 `8890:8890`（所有网卡）且默认无登录；升级后请核对 `compose.yaml` 与 `.env`，不要直接把旧配置原样沿用。
-- 登录失败限速：同一来源 10 分钟内连续输错 5 次会临时锁定 15 分钟（HTTP 429 + `Retry-After`）。这只能拖慢在线爆破，不能替代强密码；开放局域网或反代时请使用强密码并在反代层强制 HTTPS。
-- 响应安全头：所有页面和 API 都带 CSP（限制脚本/样式/连接来源，禁止被嵌入）、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer` 和 `Permissions-Policy`。
-- 地址拦截：连接页保存的控制 API 地址和控制接口客户端实际请求前都会拦截云元数据/链路本地地址（如 `169.254.169.254`、`100.100.100.200`、`metadata.google.internal`、`fd00:ec2::254`），也拦截解析到这些地址的主机名；本机 `127.0.0.1`、Docker 服务名和常规私网控制接口地址仍然允许。
+- 旧版本升级提醒：旧模板把端口写成了 `8890:8890`（所有网卡）且默认无登录；升级后请核对 `compose.yaml` 与 `.env`，不要直接把旧配置原样沿用。脚本容器启动脚本会校验 `TZ` 与 `CRON_SCHEDULE`，旧 `.env` 里写错的值会导致容器无法启动，请先核对。
+- 登录失败限速：同一来源（只认 TCP 连接地址，不信任转发头）10 分钟内连续输错 5 次会临时锁定 15 分钟（HTTP 429 + `Retry-After`）。锁定期间正确密码同样会被拒绝；反代或 NAT 后所有访问者共用来源 IP，一人输错五次会让所有人一起被锁，建议在反代层另做访问控制。重启面板可清空内存计数，分布式慢速爆破不在防护范围内；它只能拖慢在线爆破，不能替代强密码，开放局域网或反代时请在反代层强制 HTTPS。
+- 响应安全头：所有页面和 API 都带只允许本站资源的 CSP（样式仍放行内联样式属性，禁止被嵌入）、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer` 和 `Permissions-Policy`。注意 `frame-ancestors 'none'` / `X-Frame-Options: DENY` 会阻止把面板嵌进 Home Assistant 等第三方页面。
+- 地址拦截：连接页保存的控制 API 地址和实际请求前都会拦截云元数据/链路本地地址（如 `169.254.169.254`、`100.100.100.200`、`metadata.google.internal`、`fd00:ec2::254`），并拦截解析到这些地址的主机名；校验通过后把解析到的 IP 固定给本次连接，避免 DNS 重绑定，同时不跟随 HTTP 重定向（3xx 直接报错）。本机 `127.0.0.1`、Docker 服务名和常规私网控制接口地址仍然允许。
 - 主题文件只允许 `public/themes/` 下合法的 `*Theme.ts` 文件名，并做 `path.relative` 与真实路径校验，防止同前缀兄弟目录或符号链接绕过。
 - 定时防重复：启用面板本地定时时会自动尝试停用机器人端（容器 cron / `schedule.json`）定时；没有远程定时写权限则拒绝启用并提示。反过来启用机器人端定时也会停用面板本地定时。
-- 提醒：主题 CSS/字体从 `unpkg.com` 加载，图表库缓存来自 `cdn.jsdelivr.net`，CSP 已只放行这两个来源；需要完全离线时请自行托管资源。
+- 离线资源：Phosphor 图标 CSS 与 woff2 字体已放在 `public/vendor/phosphor/`（附 MIT 许可证），Service Worker 只缓存本站资源，CSP 不再放行任何外部 CDN，断网也能正常显示图标。
+- 非 root 运行与升级：面板镜像固定使用 `node:24-slim` 的 digest，并以容器内 `node` 用户（UID 1000）运行。Linux 上旧的 `./data` 若由 root 创建，升级后可能无法写数据库，请先执行 `sudo chown -R 1000:1000 ./data`（Windows Docker Desktop 一般不需要）。
+- 防漂移：仓库根目录 `SOURCE_MANIFEST.json` 记录面板源码哈希，CI 运行 `node scripts/check-dashboard-source.js` 校验；修改面板源码后需执行 `node scripts/check-dashboard-source.js --write` 并同步到合并仓库。
 
 > [!CAUTION]
 > 令牌在 SQLite 中是明文保存的；请保护好数据目录、`.env`、Docker 宿主机和备份；如果面板可被他人访问，请启用登录验证。

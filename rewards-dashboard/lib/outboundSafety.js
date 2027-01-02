@@ -112,33 +112,40 @@ function assertSafeOutboundUrl(value) {
   return url;
 }
 
-async function assertSafeResolvedHost(hostname) {
+async function resolveSafeHostAddress(hostname) {
   const host = normalizeHostname(hostname);
-  if (!host) return;
+  if (!host) return null;
   if (net.isIP(host)) {
     assertSafeOutboundHost(host);
-    return;
+    return { addresses: [{ address: host, family: net.isIP(host) }] };
   }
   if (isBlockedHostname(host)) assertSafeOutboundHost(host);
   let results;
   try {
     results = await dns.lookup(host, { all: true, verbatim: true });
   } catch {
-    return; // DNS failure is handled by the real connection attempt.
+    return null; // DNS failure is handled by the real connection attempt.
   }
-  for (const result of results || []) {
+  if (!Array.isArray(results) || results.length === 0) return null;
+  for (const result of results) {
     if (isBlockedAddress(result.address)) {
       const error = new Error(`已拦截解析到内网元数据或链路本地地址的主机：${host}`);
       error.code = "BLOCKED_OUTBOUND_HOST";
       throw error;
     }
   }
+  return { addresses: results.map((result) => ({ address: result.address, family: result.family })) };
+}
+
+async function assertSafeResolvedHost(hostname) {
+  await resolveSafeHostAddress(hostname);
 }
 
 module.exports = {
   assertSafeOutboundHost,
   assertSafeOutboundUrl,
   assertSafeResolvedHost,
+  resolveSafeHostAddress,
   isBlockedHostname,
   isBlockedAddress,
 };

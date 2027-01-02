@@ -25,6 +25,9 @@ jobs:
         working-directory: rewards-dashboard
         run: npm test
 
+      - name: 校验面板源码清单（双仓防漂移）
+        run: node scripts/check-dashboard-source.js
+
       - name: 检查语法
         run: |
           node --check rewards-dashboard/server.js

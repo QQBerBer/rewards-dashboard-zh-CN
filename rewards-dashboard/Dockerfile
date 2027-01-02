@@ -1,4 +1,4 @@
-FROM node:25-slim
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 
 WORKDIR /usr/src/rewards-dashboard
 
@@ -12,7 +12,9 @@ COPY server.js ./
 COPY lib ./lib
 COPY public ./public
 
-RUN mkdir -p /data
+RUN mkdir -p /data && chown -R node:node /data /usr/src/rewards-dashboard
+
+USER node
 
 EXPOSE 8890
 

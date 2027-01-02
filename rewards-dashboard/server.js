@@ -69,11 +69,11 @@ const THEMES_REAL_DIR = fs.realpathSync(THEMES_DIR);
 const SECURITY_HEADERS = {
   "Content-Security-Policy": [
     "default-src 'self'",
-    "script-src 'self' https://cdn.jsdelivr.net",
-    "style-src 'self' 'unsafe-inline' https://unpkg.com",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    "font-src 'self' data: https://unpkg.com",
-    "connect-src 'self' https://unpkg.com https://cdn.jsdelivr.net",
+    "font-src 'self'",
+    "connect-src 'self'",
     "manifest-src 'self'",
     "worker-src 'self'",
     "frame-ancestors 'none'",

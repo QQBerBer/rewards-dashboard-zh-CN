@@ -4,7 +4,7 @@ const http = require("node:http");
 const https = require("node:https");
 const { URL } = require("node:url");
 const { credentialRedactor } = require("./redact");
-const { assertSafeOutboundUrl, assertSafeResolvedHost } = require("./outboundSafety");
+const { assertSafeOutboundUrl, resolveSafeHostAddress } = require("./outboundSafety");
 
 const DEFAULT_TIMEOUT_MS = 10000;
 
@@ -15,6 +15,19 @@ class ApiError extends Error {
     this.statusCode = statusCode;
     this.body = body; // parsed JSON error body from the API, when it sent one
   }
+}
+
+function pinnedLookup(pin) {
+  if (!pin || !Array.isArray(pin.addresses) || pin.addresses.length === 0) return undefined;
+  return (_hostname, options, callback) => {
+    const cb = typeof options === "function" ? options : callback;
+    const opts = typeof options === "object" && options ? options : {};
+    if (opts.all) {
+      return cb(null, pin.addresses);
+    }
+    const first = pin.addresses[0];
+    return cb(null, first.address, first.family);
+  };
 }
 
 class ControlApiClient {
@@ -30,10 +43,22 @@ class ControlApiClient {
     return target;
   }
 
+  async _prepareTarget(pathAndQuery) {
+    const target = this._target(pathAndQuery);
+    // 先解析并校验，再把同一个 IP 固定给底层 socket，避免校验后 DNS 被换成元数据地址。
+    const pin = await resolveSafeHostAddress(target.hostname);
+    return { target, lookup: pinnedLookup(pin) };
+  }
+
   _headers(extra) {
     const headers = { Accept: "application/json", ...extra };
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
     return headers;
+  }
+
+  _wrapTargetError(e) {
+    if (e && e.code === "BLOCKED_OUTBOUND_HOST") return new ApiError(e.message);
+    return new ApiError(`控制 API 地址无效：${this.redact(e.message)}`);
   }
 
   async request(
@@ -41,16 +66,14 @@ class ControlApiClient {
     pathAndQuery,
     { body = null, timeoutMs = DEFAULT_TIMEOUT_MS } = {},
   ) {
-    let target;
+    let prepared;
     try {
-      target = this._target(pathAndQuery);
-      await assertSafeResolvedHost(target.hostname);
+      prepared = await this._prepareTarget(pathAndQuery);
     } catch (e) {
-      if (e && e.code === "BLOCKED_OUTBOUND_HOST") throw new ApiError(e.message);
-      return Promise.reject(new ApiError(`控制 API 地址无效：${this.redact(e.message)}`));
+      throw this._wrapTargetError(e);
     }
+    const { target, lookup } = prepared;
     return new Promise((resolve, reject) => {
-
       const payload =
         body == null ? null : Buffer.from(JSON.stringify(body), "utf8");
       const headers = this._headers(
@@ -62,44 +85,43 @@ class ControlApiClient {
           : {},
       );
       const lib = target.protocol === "https:" ? https : http;
+      const options = { method, headers, timeout: timeoutMs };
+      if (lookup) options.lookup = lookup;
 
-      const req = lib.request(
-        target,
-        { method, headers, timeout: timeoutMs },
-        (res) => {
-          const chunks = [];
-          res.on("data", (c) => chunks.push(c));
-          res.on("end", () => {
-            const text = Buffer.concat(chunks).toString("utf8");
-            let parsed = null;
-            if (text) {
-              try {
-                parsed = JSON.parse(text);
-              } catch {
-                parsed = null;
-              }
+      const req = lib.request(target, options, (res) => {
+        const chunks = [];
+        res.on("data", (c) => chunks.push(c));
+        res.on("end", () => {
+          const text = Buffer.concat(chunks).toString("utf8");
+          let parsed = null;
+          if (text) {
+            try {
+              parsed = JSON.parse(text);
+            } catch {
+              parsed = null;
             }
-            if (parsed !== null) {
-              try {
-                parsed = this.redact(parsed);
-              } catch {
-                return reject(new ApiError("无法对控制 API 响应进行脱敏。"));
-              }
+          }
+          if (parsed !== null) {
+            try {
+              parsed = this.redact(parsed);
+            } catch {
+              return reject(new ApiError("无法对控制 API 响应进行脱敏。"));
             }
-            const status = res.statusCode || 0;
-            if (status >= 400) {
-              const message =
-                (parsed && (parsed.error || parsed.message)) ||
-                this.redact(`控制 API ${target.pathname} 返回 ${status}`);
-              return reject(
-                new ApiError(message, { statusCode: status, body: parsed }),
-              );
-            }
-            resolve(parsed ?? {});
-          });
-          res.on("error", (err) => reject(new ApiError(this.redact(err.message))));
-        },
-      );
+          }
+          const status = res.statusCode || 0;
+          if (status >= 300) {
+            const message = status >= 400
+              ? ((parsed && (parsed.error || parsed.message)) ||
+                this.redact(`控制 API ${target.pathname} 返回 ${status}`))
+              : this.redact(`控制 API ${target.pathname} 返回重定向 ${status}，出于安全原因不跟随`);
+            return reject(
+              new ApiError(message, { statusCode: status, body: parsed }),
+            );
+          }
+          resolve(parsed ?? {});
+        });
+        res.on("error", (err) => reject(new ApiError(this.redact(err.message))));
+      });
 
       req.on("timeout", () =>
         req.destroy(new ApiError("控制 API 请求超时")),
@@ -126,36 +148,38 @@ class ControlApiClient {
   }
 
   async stream(pathAndQuery, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
-    let target;
+    let prepared;
     try {
-      target = this._target(pathAndQuery);
-      await assertSafeResolvedHost(target.hostname);
+      prepared = await this._prepareTarget(pathAndQuery);
     } catch (e) {
-      if (e && e.code === "BLOCKED_OUTBOUND_HOST") throw new ApiError(e.message);
-      return Promise.reject(new ApiError(`控制 API 地址无效：${this.redact(e.message)}`));
+      throw this._wrapTargetError(e);
     }
+    const { target, lookup } = prepared;
     return new Promise((resolve, reject) => {
       const lib = target.protocol === "https:" ? https : http;
-      const req = lib.request(
-        target,
-        {
-          method: "GET",
-          headers: this._headers({ Accept: "*/*" }),
-          timeout: timeoutMs,
-        },
-        (res) => {
-          if ((res.statusCode || 0) >= 400) {
-            res.resume();
-            return reject(
-              new ApiError(
-                this.redact(`控制 API ${target.pathname} 返回 ${res.statusCode}`),
-                { statusCode: res.statusCode },
+      const options = {
+        method: "GET",
+        headers: this._headers({ Accept: "*/*" }),
+        timeout: timeoutMs,
+      };
+      if (lookup) options.lookup = lookup;
+      const req = lib.request(target, options, (res) => {
+        if ((res.statusCode || 0) >= 300) {
+          res.resume();
+          const status = res.statusCode || 0;
+          return reject(
+            new ApiError(
+              this.redact(
+                status < 400
+                  ? `控制 API ${target.pathname} 返回重定向 ${status}，出于安全原因不跟随`
+                  : `控制 API ${target.pathname} 返回 ${status}`,
               ),
-            );
-          }
-          resolve(res);
-        },
-      );
+              { statusCode: status },
+            ),
+          );
+        }
+        resolve(res);
+      });
       req.on("timeout", () =>
         req.destroy(new ApiError("控制 API 请求超时")),
       );
@@ -166,22 +190,19 @@ class ControlApiClient {
     });
   }
 
-  sse({ replay = 200, lastEventId = null, signal = undefined } = {}) {
+  async sse({ replay = 200, lastEventId = null, signal = undefined } = {}) {
     const q = new URLSearchParams({ replay: String(replay) });
-    let target;
+    let prepared;
     try {
-      target = this._target(`/events?${q.toString()}`);
+      prepared = await this._prepareTarget(`/events?${q.toString()}`);
     } catch (e) {
-      if (e && e.code === "BLOCKED_OUTBOUND_HOST") return Promise.reject(new ApiError(e.message));
-      return Promise.reject(new ApiError(`控制 API 地址无效：${this.redact(e.message)}`));
+      throw this._wrapTargetError(e);
     }
-    return assertSafeResolvedHost(target.hostname).then(
-      () => this._openSse(target, { lastEventId, signal }),
-      (e) => Promise.reject(new ApiError(e?.message || "控制 API 地址无效")),
-    );
+    const { target, lookup } = prepared;
+    return this._openSse(target, lookup, { lastEventId, signal });
   }
 
-  _openSse(target, { lastEventId, signal }) {
+  _openSse(target, lookup, { lastEventId, signal }) {
     return new Promise((resolve, reject) => {
       const headers = this._headers({
         Accept: "text/event-stream",
@@ -190,7 +211,9 @@ class ControlApiClient {
       if (lastEventId != null) headers["Last-Event-ID"] = String(lastEventId);
 
       const lib = target.protocol === "https:" ? https : http;
-      const req = lib.request(target, { method: "GET", headers, timeout: DEFAULT_TIMEOUT_MS, signal }, (res) => {
+      const options = { method: "GET", headers, timeout: DEFAULT_TIMEOUT_MS, signal };
+      if (lookup) options.lookup = lookup;
+      const req = lib.request(target, options, (res) => {
         req.setTimeout(0);
         if ((res.statusCode || 0) !== 200) {
           res.resume();

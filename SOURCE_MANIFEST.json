@@ -1,0 +1,5 @@
+{
+  "panelSourceHash": "sha256:154704b764a50b6e6e7d8fe1f04ac717a12f91a158b89bf9ee10707042ea7240",
+  "files": 73,
+  "scope": "面板源码（server.js、lib、public、test、Dockerfile、package.json、env.example 等，不含 README）"
+}
