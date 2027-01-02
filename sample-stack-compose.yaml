@@ -15,7 +15,7 @@ services:
       - path: .env
     environment:
       # ── Scheduler ──────────────────────────────────────
-      TZ: 'America/Toronto'
+      TZ: 'Asia/Shanghai'
       NODE_ENV: 'production'
       CRON_SCHEDULE: '0 7,19 * * *'
       RUN_ON_START: 'true'
@@ -73,7 +73,7 @@ services:
       # Imported once; subsequent connection changes are made in the UI.
       CONTROL_API_URL: "http://microsoft-rewards-script:3010"
       CONTROL_API_TOKEN: "${API_TOKEN}"
-      TZ: "America/Toronto"
+      TZ: "Asia/Shanghai"
       # Optional.
       # DASHBOARD_TITLE: 'Microsoft Rewards'
       # POLL_MS: '5000'      # status poll; logs are streamed

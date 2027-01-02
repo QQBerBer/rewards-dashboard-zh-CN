@@ -34,8 +34,7 @@ services:
       DASHBOARD_USERNAME: "${DASHBOARD_USERNAME:-}"
       DASHBOARD_PASSWORD: "${DASHBOARD_PASSWORD:-}"
 
-      # Your timezone, so the daily point buckets line up (e.g.
-      # Europe/Amsterdam). Defaults to UTC.
+      # Your timezone, so the daily point buckets line up (default Asia/Shanghai).
       TZ: "Asia/Shanghai"
 
       # Optional.
