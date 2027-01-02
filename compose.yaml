@@ -1,13 +1,20 @@
 services:
   rewards-dashboard:
-    image: ghcr.io/mgrimace/rewards-dashboard:latest
+    # 使用本仓库源码本地构建，避免直接拉取上游英文镜像。
+    image: rewards-dashboard:zh-cn
     build:
       context: ./rewards-dashboard
     container_name: rewards-dashboard
     restart: unless-stopped
     ports:
-      - "8890:8890"
+      # 默认只绑定宿主机回环地址 127.0.0.1（仅本机可访问）。
+      # 如需局域网访问：显式设置 DASHBOARD_BIND_IP=0.0.0.0，并务必同时设置
+      # DASHBOARD_USERNAME 和 DASHBOARD_PASSWORD；否则不要改这一项。
+      - "${DASHBOARD_BIND_IP:-127.0.0.1}:8890:8890"
     environment:
+      # 容器内必须监听 0.0.0.0 才能接收端口映射流量；对外暴露范围由上面 ports 控制。
+      HOST: "0.0.0.0"
+      DASHBOARD_CONTAINER: "1"
       # Initial Control API URL (imported once; later edit via Connections).
       #  - If the Control API runs as a container on a shared Docker
       #    network, use its service/container name, e.g.
@@ -21,9 +28,13 @@ services:
       # unset only if the API runs without a token.
       CONTROL_API_TOKEN: "${API_TOKEN}"
 
+      # 可选的浏览器登录保护（用户名和密码都填才启用）。
+      DASHBOARD_USERNAME: "${DASHBOARD_USERNAME:-}"
+      DASHBOARD_PASSWORD: "${DASHBOARD_PASSWORD:-}"
+
       # Your timezone, so the daily point buckets line up (e.g.
       # Europe/Amsterdam). Defaults to UTC.
-      TZ: "America/Toronto"
+      TZ: "Asia/Shanghai"
 
       # Optional.
       # DASHBOARD_TITLE: 'Microsoft Rewards'

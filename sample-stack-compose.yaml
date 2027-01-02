@@ -28,10 +28,11 @@ services:
       # Set API_MODE=true to run the API server for additional control options
       API_MODE: 'true'
       API_TOKEN: '${API_TOKEN}'             # required for API mode, see example.env
-      API_ALLOW_SCHEDULE_WRITE: 'true'
-      API_ALLOW_ENV_OVERRIDES: 'true'
-      API_ALLOW_CONFIG_REVEAL: 'true'
-      API_ALLOW_CONFIG_WRITE: 'true'
+      # 默认关闭面板的三个敏感权限，需要时再显式设为 true
+      API_ALLOW_SCHEDULE_WRITE: 'false'
+      API_ALLOW_ENV_OVERRIDES: 'false'
+      API_ALLOW_CONFIG_REVEAL: 'false'
+      API_ALLOW_CONFIG_WRITE: 'false'
       
       #  ── Configuration ──────────────────────────────────────
       # Uncomment to override defaults, a full list of configuration options are in the README.
@@ -39,7 +40,7 @@ services:
       #... add additional configuration overrides as needed
 
     ports:
-      - '3010:3010'
+      - '127.0.0.1:3010:3010'
     
     healthcheck:
         test: ['CMD-SHELL', 'pgrep -x node >/dev/null 2>&1 || pgrep -x cron >/dev/null 2>&1']
@@ -52,14 +53,20 @@ services:
       - no-new-privileges:true
 
   rewards-dashboard:
-    image: ghcr.io/mgrimace/rewards-dashboard:latest
-    #build:
-    #  context: ./rewards-dashboard
+    # 本地构建本仓库源码，避免拉取上游英文镜像
+    image: rewards-dashboard:zh-cn
+    build:
+      context: ./rewards-dashboard
     container_name: rewards-dashboard
     restart: unless-stopped
     ports:
-      - "8890:8890"
+      # 默认仅本机可访问；局域网访问请显式改为 0.0.0.0:8890:8890 并设置登录用户名密码
+      - "127.0.0.1:8890:8890"
     environment:
+      HOST: "0.0.0.0"
+      DASHBOARD_CONTAINER: "1"
+      DASHBOARD_USERNAME: "${DASHBOARD_USERNAME:-}"
+      DASHBOARD_PASSWORD: "${DASHBOARD_PASSWORD:-}"
       # Imported once; subsequent connection changes are made in the UI.
       CONTROL_API_URL: "http://microsoft-rewards-script:3010"
       CONTROL_API_TOKEN: "${API_TOKEN}"

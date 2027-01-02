@@ -25,6 +25,11 @@ const { backupBeforeMigration, exportLegacyDatabase } = require("./lib/legacyExp
 
 // Configuration
 const PORT = Number(process.env.PORT || 8890);
+// Default to loopback only. Docker deployments set HOST=0.0.0.0 inside the
+// container and restrict the published host port to 127.0.0.1 in compose.
+const HOST = process.env.HOST || process.env.DASHBOARD_HOST || "127.0.0.1";
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+const IS_CONTAINER = process.env.DASHBOARD_CONTAINER === "1";
 const CONTROL_API_URL =
   process.env.CONTROL_API_URL || "http://microsoft-rewards-script:3010";
 const CONTROL_API_TOKEN = process.env.CONTROL_API_TOKEN || "";
@@ -33,6 +38,13 @@ const DASHBOARD_PASSWORD = process.env.DASHBOARD_PASSWORD || "";
 const DASHBOARD_AUTH_ENABLED = Boolean(
   DASHBOARD_USERNAME && DASHBOARD_PASSWORD,
 );
+if (!LOOPBACK_HOSTS.has(HOST) && !DASHBOARD_AUTH_ENABLED && !IS_CONTAINER) {
+  console.error(
+    `[server] 拒绝启动：HOST=${HOST} 会监听非本机地址，但未设置 DASHBOARD_USERNAME / DASHBOARD_PASSWORD。` +
+      " 请改为 HOST=127.0.0.1，或同时设置登录用户名和密码后再开放局域网访问。",
+  );
+  process.exit(1);
+}
 const DISPLAY_NAME = process.env.DASHBOARD_TITLE || "Microsoft Rewards";
 const TIMEZONE = process.env.TZ || "UTC";
 const POLL_MS = Math.max(1000, Number(process.env.POLL_MS || 5000));
@@ -397,6 +409,19 @@ async function pollOnce() {
   }
 
   backend.schedule = describeSchedule(scheduler.get());
+
+  // Single-trigger visibility: warn (once) when both the dashboard-local
+  // scheduler and the bot-side cron are enabled at the same time.
+  const dualSchedule = Boolean(scheduler.get().enabled && backend.remoteSchedule?.enabled === true);
+  if (dualSchedule && !backend.dualScheduleWarned) {
+    backend.dualScheduleWarned = true;
+    runtimeLog(
+      "warn",
+      "检测到面板本地定时与机器人端定时（容器 cron / schedule.json）同时启用，可能重复触发。请只保留其中一个；重复触发会由每日台账按账号/活动类别只补未完成项。",
+    );
+  } else if (!dualSchedule) {
+    backend.dualScheduleWarned = false;
+  }
 
   backend.authOk = !authFailed;
   if (backend.authOk && backend.bot) scheduler.resumeRecovery();
@@ -1035,6 +1060,14 @@ async function handleApi(req, res, url) {
         try {
           const updated = await client.put("/schedule", patch);
           backend.remoteSchedule = updated;
+          // Single-trigger rule: enabling the bot-side schedule turns off the
+          // dashboard-local schedule so the same day is not triggered twice.
+          if (patch.enabled === true && scheduler.get().enabled) {
+            try {
+              scheduler.set({ enabled: false });
+              log("info", "已停用面板本地定时：已改用机器人端定时，避免重复触发。");
+            } catch {}
+          }
           hub.broadcast("state", currentState());
           return sendJson(res, 200, {
             local: describeSchedule(scheduler.get()),
@@ -1049,6 +1082,42 @@ async function handleApi(req, res, url) {
               : { error: e.message || "无法连接控制 API" },
           );
           return sendJson(res, status, payload);
+        }
+      }
+
+      // Enabling the dashboard-local schedule: the bot container may also have
+      // its own cron (CRON_SCHEDULE / schedule.json). Try to switch that off via
+      // the Control API first; if we lack permission or the remote state is
+      // unknown, refuse to enable instead of silently double-triggering.
+      if (patch.enabled === true) {
+        let remoteState = backend.remoteSchedule;
+        if (backend.remoteScheduleSupported === true) {
+          try {
+            remoteState = await client.get("/schedule");
+            backend.remoteSchedule = remoteState;
+          } catch {
+            remoteState = backend.remoteSchedule;
+          }
+        }
+        if (backend.remoteScheduleSupported !== true) {
+          return sendJson(res, 409, {
+            error:
+              "无法确认或停用机器人端定时（Control API 不支持 /schedule）。请升级脚本并设置 API_ALLOW_SCHEDULE_WRITE=true 后再启用面板定时，避免与容器 cron 重复触发。",
+          });
+        }
+        if (remoteState && remoteState.enabled === true) {
+          try {
+            const updated = await client.put("/schedule", { enabled: false });
+            backend.remoteSchedule = updated;
+            log("info", "已自动停用机器人端的容器 cron 定时，避免与面板定时重复触发。");
+          } catch (e) {
+            const denied = e.statusCode === 403 || e.statusCode === 404;
+            return sendJson(res, denied ? 409 : e.statusCode || 502, {
+              error: denied
+                ? "检测到机器人端（容器 cron / schedule.json）仍有定时任务，但脚本端没有远程定时写权限（API_ALLOW_SCHEDULE_WRITE=false）。已拒绝启用面板定时：请先在脚本 .env 中把 API_ALLOW_SCHEDULE_WRITE 设为 true 并重启，或在机器人端手动关闭定时。"
+                : `无法停用机器人端定时：${runtime.scrub(e.message)}`,
+            });
+          }
         }
       }
 
@@ -1243,8 +1312,14 @@ const server = http.createServer((req, res) => {
   return serveStatic(res, pathname);
 });
 
-server.listen(PORT, () => {
-  log("info", `Rewards dashboard listening on :${server.address().port}`);
+server.listen(PORT, HOST, () => {
+  log("info", `Rewards dashboard listening on http://${HOST}:${server.address().port}`);
+  if (!LOOPBACK_HOSTS.has(HOST) && !DASHBOARD_AUTH_ENABLED) {
+    log(
+      "warn",
+      "面板监听在非本机地址但未启用登录保护：请确认宿主机端口只映射到 127.0.0.1（默认 compose 配置），否则请设置 DASHBOARD_USERNAME 和 DASHBOARD_PASSWORD。",
+    );
+  }
   if (Boolean(DASHBOARD_USERNAME) !== Boolean(DASHBOARD_PASSWORD)) {
     log(
       "warn",

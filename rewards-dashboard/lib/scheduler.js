@@ -219,9 +219,12 @@ class Scheduler {
         );
       } else {
         try {
-          const body = this.config.excludedAccountIndexes.length
-            ? { excludedAccountIndexes: this.config.excludedAccountIndexes }
-            : {};
+          const body = {
+            trigger: "dashboard-schedule",
+            ...(this.config.excludedAccountIndexes.length
+              ? { excludedAccountIndexes: this.config.excludedAccountIndexes }
+              : {}),
+          };
           await this.client.post("/start", body);
           this.lastResult = recovered
             ? "仪表板重启后补跑"
