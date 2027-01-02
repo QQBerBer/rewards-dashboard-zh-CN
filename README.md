@@ -96,12 +96,13 @@ npm start                 # http://localhost:8890
 
 ## 可选的接口开关
 
-有两个功能由接口端控制，默认关闭：
+有三个功能由接口端控制，默认关闭：
 
 | 在控制接口上设置 | 解锁的功能 |
 | --- | --- |
 | `API_ALLOW_CONFIG_WRITE=true` | 「配置」页可以保存修改。不设置则配置为只读，保存会返回 403（页面上会提示）。 |
-| `API_ALLOW_CONFIG_REVEAL=true` | 「配置」页的「显示敏感值」开关。不设置时，推送地址与令牌始终显示为 `***REDACTED***`。 |
+| `API_ALLOW_CONFIG_REVEAL=true` | 「配置」页的「显示敏感值」开关。不设置时，推送地址与令牌始终显示为 `***REDACTED***`；脱敏是白名单默认拒绝，未知字段也会显示为 `***REDACTED***`。 |
+| `API_ALLOW_SCHEDULE_WRITE=true` | 「定时计划」页里的机器人端（容器 cron / `schedule.json`）定时可以修改；也是面板本地定时自动停用容器定时的前提，否则面板会拒绝启用本地定时并提示。 |
 
 ---
 
