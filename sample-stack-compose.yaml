@@ -60,13 +60,14 @@ services:
     container_name: rewards-dashboard
     restart: unless-stopped
     ports:
-      # 默认仅本机可访问；局域网访问请显式改为 0.0.0.0:8890:8890 并设置登录用户名密码
-      - "127.0.0.1:8890:8890"
+      # 与下面 DASHBOARD_BIND_IP 使用同一个变量，避免改了端口绑定却漏改登录判断。
+      # 默认仅本机可访问；局域网访问设置 DASHBOARD_BIND_IP=0.0.0.0 并同时配置 DASHBOARD_USERNAME / DASHBOARD_PASSWORD。
+      - "${DASHBOARD_BIND_IP:-127.0.0.1}:8890:8890"
     environment:
       HOST: "0.0.0.0"
       DASHBOARD_CONTAINER: "1"
-      # 默认仅本机；如把 ports 改为 0.0.0.0 开放局域网，这里也要改为 0.0.0.0 并必须设置登录，否则面板拒绝启动
-      DASHBOARD_BIND_IP: "127.0.0.1"
+      # 与上面 ports 同源；非 127.0.0.1 且未设置登录时面板会拒绝启动。
+      DASHBOARD_BIND_IP: "${DASHBOARD_BIND_IP:-127.0.0.1}"
       DASHBOARD_USERNAME: "${DASHBOARD_USERNAME:-}"
       DASHBOARD_PASSWORD: "${DASHBOARD_PASSWORD:-}"
       # Imported once; subsequent connection changes are made in the UI.

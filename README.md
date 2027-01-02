@@ -88,7 +88,8 @@ npm start                 # http://localhost:8890
 面板登录保护由 `DASHBOARD_USERNAME` 和 `DASHBOARD_PASSWORD` 单独配置，两项都非空时才启用基础认证。这不会关闭面板与控制接口之间的认证：每个保存的连接令牌仍必须与控制接口的 `API_TOKEN` 一致。
 
 - 直接运行 `npm start` / `node server.js` 时默认 `HOST=127.0.0.1`，只有本机能访问；如果显式把 `HOST` 设成非本机地址却没有设置登录用户名和密码，服务会拒绝启动。
-- Docker 部署时容器内监听 `0.0.0.0`，但 `compose.yaml` 默认只把宿主机 `127.0.0.1:8890` 映射到容器；局域网访问需要显式设置 `DASHBOARD_BIND_IP=0.0.0.0` 并同时设置 `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD`。`compose.yaml` 会把 `DASHBOARD_BIND_IP` 传进容器，如果它不是回环地址又没有设置登录用户名和密码，面板会直接拒绝启动（不再只是打印警告）。
+- Docker 部署时容器内监听 `0.0.0.0`，但 `compose.yaml` 默认只把宿主机 `127.0.0.1:8890` 映射到容器；局域网访问需要显式设置 `DASHBOARD_BIND_IP=0.0.0.0` 并同时设置 `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD`。`compose.yaml` 和 `sample-stack-compose.yaml` 都会把 `DASHBOARD_BIND_IP` 同时用于宿主机端口映射和容器环境变量，如果它不是回环地址又没有设置登录用户名和密码，面板会直接拒绝启动（不再只是打印警告）。
+- 同一 Docker 网络里的其他容器、或宿主机上的反向代理，可以绕过宿主机端口绑定直接访问容器内的 8890 端口；这类部署必须自己设置 `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD`，并限制同网络容器和反向代理的访问。
 - 旧版本升级提醒：旧模板把端口写成了 `8890:8890`（所有网卡）且默认无登录；升级后请核对 `compose.yaml` 与 `.env`，不要直接把旧配置原样沿用。
 - 定时防重复：启用面板本地定时时会自动尝试停用机器人端（容器 cron / `schedule.json`）定时；没有远程定时写权限则拒绝启用并提示。反过来启用机器人端定时也会停用面板本地定时。
 
