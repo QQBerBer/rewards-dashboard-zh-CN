@@ -65,6 +65,8 @@ services:
     environment:
       HOST: "0.0.0.0"
       DASHBOARD_CONTAINER: "1"
+      # 默认仅本机；如把 ports 改为 0.0.0.0 开放局域网，这里也要改为 0.0.0.0 并必须设置登录，否则面板拒绝启动
+      DASHBOARD_BIND_IP: "127.0.0.1"
       DASHBOARD_USERNAME: "${DASHBOARD_USERNAME:-}"
       DASHBOARD_PASSWORD: "${DASHBOARD_PASSWORD:-}"
       # Imported once; subsequent connection changes are made in the UI.

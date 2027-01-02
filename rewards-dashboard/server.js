@@ -38,12 +38,26 @@ const DASHBOARD_PASSWORD = process.env.DASHBOARD_PASSWORD || "";
 const DASHBOARD_AUTH_ENABLED = Boolean(
   DASHBOARD_USERNAME && DASHBOARD_PASSWORD,
 );
-if (!LOOPBACK_HOSTS.has(HOST) && !DASHBOARD_AUTH_ENABLED && !IS_CONTAINER) {
-  console.error(
-    `[server] 拒绝启动：HOST=${HOST} 会监听非本机地址，但未设置 DASHBOARD_USERNAME / DASHBOARD_PASSWORD。` +
-      " 请改为 HOST=127.0.0.1，或同时设置登录用户名和密码后再开放局域网访问。",
-  );
-  process.exit(1);
+// Host-side bind address used by compose (default 127.0.0.1). Inside the
+// container the process still listens on 0.0.0.0, but LAN exposure is only
+// allowed when this is explicitly non-loopback AND login is configured.
+const CONTAINER_BIND_IP = (process.env.DASHBOARD_BIND_IP || "").trim();
+const CONTAINER_BIND_IS_LOOPBACK = LOOPBACK_HOSTS.has(CONTAINER_BIND_IP);
+if (!LOOPBACK_HOSTS.has(HOST) && !DASHBOARD_AUTH_ENABLED) {
+  if (!IS_CONTAINER) {
+    console.error(
+      `[server] 拒绝启动：HOST=${HOST} 会监听非本机地址，但未设置 DASHBOARD_USERNAME / DASHBOARD_PASSWORD。` +
+        " 请改为 HOST=127.0.0.1，或同时设置登录用户名和密码后再开放局域网访问。",
+    );
+    process.exit(1);
+  }
+  if (!CONTAINER_BIND_IS_LOOPBACK) {
+    console.error(
+      `[server] 拒绝启动：容器内监听 ${HOST} 且 DASHBOARD_BIND_IP=${CONTAINER_BIND_IP || "(未设置)"} 属于开放非本机访问，但未设置 DASHBOARD_USERNAME / DASHBOARD_PASSWORD。` +
+        " 请同时设置登录用户名和密码，或把 DASHBOARD_BIND_IP 保持为 127.0.0.1（默认）。",
+    );
+    process.exit(1);
+  }
 }
 const DISPLAY_NAME = process.env.DASHBOARD_TITLE || "Microsoft Rewards";
 const TIMEZONE = process.env.TZ || "UTC";
@@ -1316,8 +1330,13 @@ server.listen(PORT, HOST, () => {
   log("info", `Rewards dashboard listening on http://${HOST}:${server.address().port}`);
   if (!LOOPBACK_HOSTS.has(HOST) && !DASHBOARD_AUTH_ENABLED) {
     log(
+      "info",
+      `容器内监听 ${HOST}，宿主机绑定 ${CONTAINER_BIND_IP}（仅本机可访问）。如需局域网访问，请同时设置 DASHBOARD_BIND_IP=0.0.0.0 和 DASHBOARD_USERNAME / DASHBOARD_PASSWORD。`,
+    );
+  } else if (!LOOPBACK_HOSTS.has(HOST) && DASHBOARD_AUTH_ENABLED) {
+    log(
       "warn",
-      "面板监听在非本机地址但未启用登录保护：请确认宿主机端口只映射到 127.0.0.1（默认 compose 配置），否则请设置 DASHBOARD_USERNAME 和 DASHBOARD_PASSWORD。",
+      `面板已绑定非本机地址 ${CONTAINER_BIND_IP || HOST} 且已启用登录保护（用户: ${DASHBOARD_USERNAME}）。请确认宿主机防火墙/端口映射符合预期。`,
     );
   }
   if (Boolean(DASHBOARD_USERNAME) !== Boolean(DASHBOARD_PASSWORD)) {
