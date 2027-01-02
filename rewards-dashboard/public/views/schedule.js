@@ -69,6 +69,7 @@ function renderAllSchedules() {
               ? U.escapeHtml(item.excludedAccountIndexes.join(", "))
               : "无"}</dd></div>
             <div><dt>已在运行时跳过</dt><dd>${item.skipIfRunning ? "是" : "否"}</dd></div>
+            <div><dt>随机延迟</dt><dd>${item.randomOffsetMinutes ? `0-${item.randomOffsetMinutes} 分钟` : "无"}</dd></div>
             <div><dt>时区</dt><dd>${U.escapeHtml(item.timezone || "\u2013")}</dd></div>
           </dl>` : '<p class="empty-note">无法获取定时计划信息。</p>'}
         </div>`;
@@ -107,6 +108,7 @@ function fields() {
   if (target === "local") {
     base.misfirePolicy = U.$("#schedMisfire", rootEl).value;
     base.misfireGraceMinutes = Number(U.$("#schedGrace", rootEl).value);
+    base.randomOffsetMinutes = Number(U.$("#schedOffset", rootEl).value);
   }
   return base;
 }
@@ -152,6 +154,8 @@ function paint() {
 
   const misfireGroup = U.$("#schedMisfireGroup", rootEl);
   if (misfireGroup) misfireGroup.hidden = target === "remote";
+  const offsetGroup = U.$("#schedOffsetGroup", rootEl);
+  if (offsetGroup) offsetGroup.hidden = target === "remote";
   U.$("#schedLoading", rootEl).hidden = true;
 
   if (!current) {
@@ -171,6 +175,8 @@ function paint() {
     U.$("#schedGrace", rootEl).value = current.misfireGraceMinutes || 60;
     U.$("#schedGraceField", rootEl).hidden =
       U.$("#schedMisfire", rootEl).value !== "grace-period";
+    U.$("#schedOffset", rootEl).value =
+      current.randomOffsetMinutes == null ? 15 : current.randomOffsetMinutes;
   }
   renderAccountExclusions();
 
@@ -315,6 +321,12 @@ export default {
                         </div>
                     </fieldset>
 
+                    <label class="field" id="schedOffsetGroup">
+                        <span>随机延迟上限（分钟，0-60）</span>
+                        <input id="schedOffset" class="input" type="number" min="0" max="60" step="1" value="15">
+                    </label>
+                    <p class="hint">每次触发会在计划时间后随机延迟 0 到该分钟数再运行，避免每天固定同一秒登录。填 0 表示不延迟；机器人容器端对应 MIN_SLEEP_MINUTES / MAX_SLEEP_MINUTES。</p>
+
                     <label class="field">
                         <span>Cron 表达式</span>
                         <input id="schedCron" class="input input--mono" type="text" placeholder="0 9 * * *"
@@ -384,6 +396,7 @@ export default {
       markDirty();
     });
     U.$("#schedGrace", root).addEventListener("input", markDirty);
+    U.$("#schedOffset", root).addEventListener("input", markDirty);
 
     U.$("#schedPresets", root).addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-cron]");

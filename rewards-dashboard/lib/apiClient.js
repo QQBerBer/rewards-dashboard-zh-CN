@@ -4,6 +4,7 @@ const http = require("node:http");
 const https = require("node:https");
 const { URL } = require("node:url");
 const { credentialRedactor } = require("./redact");
+const { assertSafeOutboundUrl, assertSafeResolvedHost } = require("./outboundSafety");
 
 const DEFAULT_TIMEOUT_MS = 10000;
 
@@ -24,7 +25,9 @@ class ControlApiClient {
   }
 
   _target(pathAndQuery) {
-    return new URL(this.baseUrl + pathAndQuery);
+    const target = new URL(this.baseUrl + pathAndQuery);
+    assertSafeOutboundUrl(target.href);
+    return target;
   }
 
   _headers(extra) {
@@ -33,18 +36,20 @@ class ControlApiClient {
     return headers;
   }
 
-  request(
+  async request(
     method,
     pathAndQuery,
     { body = null, timeoutMs = DEFAULT_TIMEOUT_MS } = {},
   ) {
+    let target;
+    try {
+      target = this._target(pathAndQuery);
+      await assertSafeResolvedHost(target.hostname);
+    } catch (e) {
+      if (e && e.code === "BLOCKED_OUTBOUND_HOST") throw new ApiError(e.message);
+      return Promise.reject(new ApiError(`控制 API 地址无效：${this.redact(e.message)}`));
+    }
     return new Promise((resolve, reject) => {
-      let target;
-      try {
-        target = this._target(pathAndQuery);
-      } catch (e) {
-        return reject(new ApiError(`控制 API 地址无效：${this.redact(e.message)}`));
-      }
 
       const payload =
         body == null ? null : Buffer.from(JSON.stringify(body), "utf8");
@@ -120,14 +125,16 @@ class ControlApiClient {
     return this.request("PATCH", p, { body });
   }
 
-  stream(pathAndQuery, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+  async stream(pathAndQuery, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+    let target;
+    try {
+      target = this._target(pathAndQuery);
+      await assertSafeResolvedHost(target.hostname);
+    } catch (e) {
+      if (e && e.code === "BLOCKED_OUTBOUND_HOST") throw new ApiError(e.message);
+      return Promise.reject(new ApiError(`控制 API 地址无效：${this.redact(e.message)}`));
+    }
     return new Promise((resolve, reject) => {
-      let target;
-      try {
-        target = this._target(pathAndQuery);
-      } catch (e) {
-        return reject(new ApiError(`控制 API 地址无效：${this.redact(e.message)}`));
-      }
       const lib = target.protocol === "https:" ? https : http;
       const req = lib.request(
         target,
@@ -160,15 +167,22 @@ class ControlApiClient {
   }
 
   sse({ replay = 200, lastEventId = null, signal = undefined } = {}) {
-    return new Promise((resolve, reject) => {
-      const q = new URLSearchParams({ replay: String(replay) });
-      let target;
-      try {
-        target = this._target(`/events?${q.toString()}`);
-      } catch (e) {
-        return reject(new ApiError(`控制 API 地址无效：${this.redact(e.message)}`));
-      }
+    const q = new URLSearchParams({ replay: String(replay) });
+    let target;
+    try {
+      target = this._target(`/events?${q.toString()}`);
+    } catch (e) {
+      if (e && e.code === "BLOCKED_OUTBOUND_HOST") return Promise.reject(new ApiError(e.message));
+      return Promise.reject(new ApiError(`控制 API 地址无效：${this.redact(e.message)}`));
+    }
+    return assertSafeResolvedHost(target.hostname).then(
+      () => this._openSse(target, { lastEventId, signal }),
+      (e) => Promise.reject(new ApiError(e?.message || "控制 API 地址无效")),
+    );
+  }
 
+  _openSse(target, { lastEventId, signal }) {
+    return new Promise((resolve, reject) => {
       const headers = this._headers({
         Accept: "text/event-stream",
         "Cache-Control": "no-cache",

@@ -64,6 +64,85 @@ const TIMEZONE = process.env.TZ || "UTC";
 const POLL_MS = Math.max(1000, Number(process.env.POLL_MS || 5000));
 const LOG_REPLAY = Number(process.env.LOG_REPLAY || 300);
 const PUBLIC_DIR = path.join(__dirname, "public");
+const THEMES_REAL_DIR = fs.realpathSync(THEMES_DIR);
+
+const SECURITY_HEADERS = {
+  "Content-Security-Policy": [
+    "default-src 'self'",
+    "script-src 'self' https://cdn.jsdelivr.net",
+    "style-src 'self' 'unsafe-inline' https://unpkg.com",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data: https://unpkg.com",
+    "connect-src 'self' https://unpkg.com https://cdn.jsdelivr.net",
+    "manifest-src 'self'",
+    "worker-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+  ].join("; "),
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+
+function applySecurityHeaders(res) {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    res.setHeader(name, value);
+  }
+}
+
+const LOGIN_MAX_FAILURES = 5;
+const LOGIN_WINDOW_MS = 10 * 60 * 1000;
+const LOGIN_LOCKOUT_MS = 15 * 60 * 1000;
+const loginFailures = new Map();
+
+function clientIp(req) {
+  return req.socket?.remoteAddress || "unknown";
+}
+
+function pruneLoginFailures(now = Date.now()) {
+  for (const [key, entry] of loginFailures) {
+    if (now - entry.lastFailureAt > LOGIN_WINDOW_MS && now > entry.lockedUntil) {
+      loginFailures.delete(key);
+    }
+  }
+}
+
+function loginLockRemaining(req) {
+  const entry = loginFailures.get(clientIp(req));
+  if (!entry) return 0;
+  const now = Date.now();
+  if (entry.lockedUntil > now) return entry.lockedUntil - now;
+  if (now - entry.lastFailureAt > LOGIN_WINDOW_MS) loginFailures.delete(clientIp(req));
+  return 0;
+}
+
+function recordLoginFailure(req) {
+  const key = clientIp(req);
+  const now = Date.now();
+  const entry = loginFailures.get(key) || { failures: 0, firstFailureAt: now, lastFailureAt: now, lockedUntil: 0 };
+  if (now - entry.firstFailureAt > LOGIN_WINDOW_MS) {
+    entry.failures = 0;
+    entry.firstFailureAt = now;
+  }
+  entry.failures += 1;
+  entry.lastFailureAt = now;
+  if (entry.failures >= LOGIN_MAX_FAILURES) {
+    entry.lockedUntil = now + LOGIN_LOCKOUT_MS;
+    entry.failures = 0;
+    entry.firstFailureAt = now;
+    log("warn", `面板登录失败次数过多，已临时锁定 ${clientIp(req)} ${Math.round(LOGIN_LOCKOUT_MS / 60000)} 分钟。`);
+  }
+  loginFailures.set(key, entry);
+  if (loginFailures.size > 500) pruneLoginFailures(now);
+}
+
+function clearLoginFailures(req) {
+  loginFailures.delete(clientIp(req));
+}
 
 const log = (level, msg) => {
   const line = `[server] ${msg}`;
@@ -551,11 +630,16 @@ function isDashboardAuthorized(req) {
   if (!DASHBOARD_AUTH_ENABLED) return true;
 
   const credentials = requestBasicCredentials(req);
-  return (
+  const ok =
     credentials !== null &&
     safeEqual(credentials.username, DASHBOARD_USERNAME) &&
-    safeEqual(credentials.password, DASHBOARD_PASSWORD)
-  );
+    safeEqual(credentials.password, DASHBOARD_PASSWORD);
+  if (ok) {
+    clearLoginFailures(req);
+    return true;
+  }
+  if (credentials !== null) recordLoginFailure(req);
+  return false;
 }
 
 function requireDashboardAuth(res) {
@@ -683,21 +767,47 @@ function serveThemeIndex(res) {
 }
 
 function serveThemeFile(res, filename) {
-  const filePath = path.join(THEMES_DIR, filename);
-  if (!filePath.startsWith(THEMES_DIR)) {
+  if (
+    typeof filename !== "string" ||
+    !/^[A-Za-z0-9_-]+Theme\.ts$/.test(filename) ||
+    filename.includes("/") ||
+    filename.includes("\\")
+  ) {
     res.writeHead(403);
     return res.end("禁止访问");
   }
-  fs.readFile(filePath, "utf8", (err, data) => {
-    if (err) {
+  const filePath = path.resolve(THEMES_DIR, filename);
+  const relative = path.relative(THEMES_DIR, filePath);
+  if (!relative || relative.startsWith(`..${path.sep}`) || relative === ".." || path.isAbsolute(relative)) {
+    res.writeHead(403);
+    return res.end("禁止访问");
+  }
+  fs.realpath(filePath, (realErr, realPath) => {
+    if (realErr) {
       res.writeHead(404, { "Content-Type": "text/plain" });
       return res.end("未找到");
     }
-    res.writeHead(200, {
-      "Content-Type": "text/javascript; charset=utf-8",
-      "Cache-Control": "no-store",
+    const realRelative = path.relative(THEMES_REAL_DIR, realPath);
+    if (
+      !realRelative ||
+      realRelative.startsWith(`..${path.sep}`) ||
+      realRelative === ".." ||
+      path.isAbsolute(realRelative)
+    ) {
+      res.writeHead(403);
+      return res.end("禁止访问");
+    }
+    fs.readFile(realPath, "utf8", (err, data) => {
+      if (err) {
+        res.writeHead(404, { "Content-Type": "text/plain" });
+        return res.end("未找到");
+      }
+      res.writeHead(200, {
+        "Content-Type": "text/javascript; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      res.end(transformThemeModule(data));
     });
-    res.end(transformThemeModule(data));
   });
 }
 
@@ -828,7 +938,11 @@ async function handleApi(req, res, url) {
       return sendJson(res, 404, { error: "未找到连接。" });
     try {
       const filename = exportLegacyDatabase(db, dataDir, id);
-      return sendJson(res, 201, { filename });
+      log("warn", `已导出单服务器数据库快照 ${filename}（文件权限 0600）。快照包含该连接的访问令牌，请按密码级别保管，不要上传或分享。`);
+      return sendJson(res, 201, {
+        filename,
+        warning: "导出文件包含该连接的访问令牌，请按密码级别保管，不要上传或分享。",
+      });
     } catch (error) {
       log("error", "Could not export the single-server database.");
       return sendJson(res, 500, { error: error.message === "数据库包含不支持的历史字段。"
@@ -1292,6 +1406,18 @@ async function handleApi(req, res, url) {
 }
 
 const server = http.createServer((req, res) => {
+  applySecurityHeaders(res);
+  if (DASHBOARD_AUTH_ENABLED) {
+    const lockRemainingMs = loginLockRemaining(req);
+    if (lockRemainingMs > 0) {
+      res.writeHead(429, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Retry-After": String(Math.max(1, Math.ceil(lockRemainingMs / 1000))),
+      });
+      return res.end("登录失败次数过多，请稍后再试");
+    }
+  }
   if (!isDashboardAuthorized(req)) return requireDashboardAuth(res);
 
   const url = new URL(req.url, "http://localhost");

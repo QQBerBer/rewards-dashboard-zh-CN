@@ -10,6 +10,7 @@ const DEFAULT = {
   misfirePolicy: "skip",
   misfireGraceMinutes: 60,
   excludedAccountIndexes: [],
+  randomOffsetMinutes: 15,
 };
 
 class Scheduler {
@@ -66,6 +67,9 @@ class Scheduler {
         excludedAccountIndexes: this._normalizeExcluded(
           saved.excludedAccountIndexes || [],
         ),
+        randomOffsetMinutes: Number.isFinite(Number(saved.randomOffsetMinutes))
+          ? Math.max(0, Math.min(60, Math.round(Number(saved.randomOffsetMinutes))))
+          : DEFAULT.randomOffsetMinutes,
       };
       this.lastTriggeredAt = saved.lastTriggeredAt || null;
       this.lastResult = saved.lastResult || null;
@@ -76,7 +80,7 @@ class Scheduler {
     this.log(
       "info",
       this.config.enabled
-        ? `定时计划已启用（${this.config.cron}）— 下次运行 ${this.nextRunAt ? this.nextRunAt.toISOString() : "无"}。`
+        ? `定时计划已启用（${this.config.cron}，随机延迟 0-${this.config.randomOffsetMinutes} 分钟）— 下次运行 ${this.nextRunAt ? this.nextRunAt.toISOString() : "无"}。`
         : "定时计划已停用。",
     );
     return this.get();
@@ -91,6 +95,7 @@ class Scheduler {
       misfirePolicy: this.config.misfirePolicy,
       misfireGraceMinutes: this.config.misfireGraceMinutes,
       excludedAccountIndexes: [...this.config.excludedAccountIndexes],
+      randomOffsetMinutes: this.config.randomOffsetMinutes,
       valid,
       error: valid ? null : "无效的 Cron 表达式（需要 5 个字段）。",
       nextRunAt: this.nextRunAt ? this.nextRunAt.toISOString() : null,
@@ -140,13 +145,24 @@ class Scheduler {
         patch.excludedAccountIndexes,
       );
     }
+    if ("randomOffsetMinutes" in patch) {
+      const minutes = Number(patch.randomOffsetMinutes);
+      if (!Number.isFinite(minutes) || minutes < 0 || minutes > 60) {
+        const err = new Error("随机延迟上限必须在 0 到 60 分钟之间。");
+        err.code = "BAD_REQUEST";
+        throw err;
+      }
+      next.randomOffsetMinutes = Math.round(minutes);
+    }
 
     this.config = next;
     this._persist();
     this._arm();
     this.log(
       "info",
-      next.enabled ? `定时计划已更新：${next.cron}` : "定时计划已停用。",
+      next.enabled
+        ? `定时计划已更新：${next.cron}（随机延迟 0-${next.randomOffsetMinutes} 分钟）`
+        : "定时计划已停用。",
     );
     this.onChange();
     return this.get();
@@ -180,8 +196,13 @@ class Scheduler {
       return;
     }
 
-    const next = nextRun(this.config.cron, new Date());
-    if (!next) return;
+    const baseNext = nextRun(this.config.cron, new Date());
+    if (!baseNext) return;
+    const offsetMinutes = Math.max(0, Number(this.config.randomOffsetMinutes) || 0);
+    const offsetMs = offsetMinutes > 0
+      ? Math.floor(Math.random() * (offsetMinutes * 60 * 1000 + 1))
+      : 0;
+    const next = new Date(baseNext.getTime() + offsetMs);
     this.nextRunAt = next;
 
     // setTimeout caps out around 24.8 days; for anything further away, wake

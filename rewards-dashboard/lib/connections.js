@@ -3,6 +3,7 @@
 const { randomUUID } = require("node:crypto");
 const { ApiError, ControlApiClient } = require("./apiClient");
 const { credentialRedactor } = require("./redact");
+const { assertSafeOutboundUrl } = require("./outboundSafety");
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS dashboard_connections (
@@ -54,6 +55,11 @@ function validateUrl(value) {
     url.username || url.password || url.href.includes("?") || url.href.includes("#")
   ) {
     throw invalid("The Control API URL must not contain credentials, a query, or a fragment.");
+  }
+  try {
+    assertSafeOutboundUrl(url.href);
+  } catch (error) {
+    throw invalid(error.message || "该地址指向被拦截的内网元数据或链路本地主机。");
   }
   return url.href.replace(/\/+$/, "");
 }
